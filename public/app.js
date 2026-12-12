@@ -188,6 +188,10 @@ function renderDealCard(deal, index, allowSealed) {
     `;
   }
 
+  const depMonthIdx = deal.depart_date ? Number(deal.depart_date.split("-")[1]) : 0;
+  const depMonthName = depMonthIdx >= 1 && depMonthIdx <= 12 ? MONTHS[depMonthIdx - 1] : "";
+  const typicalLabel = depMonthName ? `${depMonthName} Typical $${deal.baseline}` : `Typical $${deal.baseline}`;
+
   return `
     <article class="track-card" data-card-id="${deal.id}">
       ${swipeStamps}
@@ -208,7 +212,7 @@ function renderDealCard(deal, index, allowSealed) {
         </div>
         <div class="fare-col">
           <div class="fare-amt">$${deal.price}</div>
-          <div class="fare-save">${savings > 0 ? `Saves ~$${savings}` : `Typical ~$${deal.baseline}`}</div>
+          <div class="fare-save">${savings > 0 ? `Saves ~$${savings}` : typicalLabel}</div>
         </div>
       </div>
 
@@ -216,7 +220,7 @@ function renderDealCard(deal, index, allowSealed) {
         ${confHtml}
         <div class="range-labels mono">
           <span>Today $${deal.price}</span>
-          <span>Typical $${deal.baseline}</span>
+          <span>${typicalLabel}</span>
           <span>High $${high}</span>
         </div>
         <div class="range-track">
@@ -428,11 +432,12 @@ function renderGoalsTab() {
 }
 
 function renderCrateTab() {
+  const goodDeals = state.deals.filter((d) => d.pct_off > 0 && d.tier !== "meh");
   const pillsEl = document.getElementById("cratePills");
   const pills = [
-    { key: "all", label: `All (${state.deals.length})` },
+    { key: "all", label: `All (${goodDeals.length})` },
     ...BASKETS,
-    { key: "saved", label: `Saved (${state.prefs.saved_ids.length})` },
+    { key: "saved", label: `Saved (${goodDeals.filter((d) => state.prefs.saved_ids.includes(d.id)).length})` },
   ];
   pillsEl.innerHTML = pills
     .map((p) => `<button class="pill ${state.crateFilter === p.key ? "active" : ""}" data-cf="${p.key}">${p.label}</button>`)
@@ -444,7 +449,7 @@ function renderCrateTab() {
     });
   });
 
-  const filtered = state.deals.filter((d) => {
+  const filtered = goodDeals.filter((d) => {
     if (state.crateFilter === "all") return true;
     if (state.crateFilter === "saved") return state.prefs.saved_ids.includes(d.id);
     return d.basket === state.crateFilter;
@@ -452,7 +457,7 @@ function renderCrateTab() {
 
   const grid = document.getElementById("crateGrid");
   if (!filtered.length) {
-    grid.innerHTML = `<div class="empty-box">Nothing in this crate yet.</div>`;
+    grid.innerHTML = `<div class="empty-box">No verified deals in this crate right now. The collector scans every 30 min across 1–10 months out.</div>`;
     return;
   }
   grid.innerHTML = filtered.map((d, i) => renderDealCard(d, i, false)).join("");

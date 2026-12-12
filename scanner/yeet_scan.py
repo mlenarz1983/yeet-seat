@@ -1041,14 +1041,15 @@ def curate_drop_from_firestore(
         "hub": hub,
         "filter_sig": fsig,
         "updated_at": now_iso,
-        "deals_count": len(crate_deals),
+        "routes_tracked": len(crate_deals),
+        "deals_count": len(qualifying),
         "drop_ids": drop_ids,
-        "deals": crate_deals[:150],
+        "deals": qualifying[:100],
     }
 
     if crate_deals:
         db.collection("snapshots").document(hub).set(snapshot)
-        print(f"[Drop Curator] Wrote snapshots/{hub} ({len(crate_deals)} collected, {len(drop_ids)} qualified for Drop).")
+        print(f"[Drop Curator] Wrote snapshots/{hub} ({len(crate_deals)} tracked, {len(qualifying)} qualifying deals, {len(drop_ids)} in Drop).")
 
     return {
         "snapshot": snapshot,

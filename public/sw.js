@@ -1,4 +1,4 @@
-const CACHE_NAME = "yeet-seat-v3";
+const CACHE_NAME = "yeet-seat-v4";
 const ASSETS = ["/", "/index.html", "/app.js", "/firebase-config.js", "/manifest.json", "/icon.svg"];
 
 self.addEventListener("install", (event) => {
