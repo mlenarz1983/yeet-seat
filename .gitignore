@@ -1,0 +1,11 @@
+.venv/
+functions/venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+*service-account*.json
+serviceAccountKey.json
+scanner/local_cache/
+.firebase/
+.DS_Store

@@ -1,0 +1,35 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Private-by-default: locked strictly to your Google account.
+    // To open Yeet Seat to friends or the public later, change isOwner() to:
+    //   return request.auth != null;
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == "mlenarz@gmail.com";
+    }
+
+    // Per-hub deal snapshots (1 read loads the entire Discover Weekly drop + crate)
+    match /snapshots/{hub} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+
+    // Per-route daily price history
+    match /history/{routeId} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+
+    // Sent email drop log (visible in the Drop Log tab)
+    match /email_logs/{logId} {
+      allow read: if isOwner();
+      allow write: if false;
+    }
+
+    // User global preferences + natural-language Yeet Goals
+    match /users/{userId} {
+      allow read, write: if isOwner() && request.auth.uid == userId;
+    }
+  }
+}

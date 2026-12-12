@@ -1,0 +1,82 @@
+{
+  "baskets": {
+    "pure_yeet": {
+      "label": "Pure Yeet",
+      "tagline": "Wildcard spots you'd never search on a Tuesday—until a cheap fare dares you.",
+      "trip_days": 7,
+      "destinations": [
+        { "code": "PDL", "city": "Azores", "country": "Portugal", "seed_usd": 640 },
+        { "code": "MDE", "city": "Medellín", "country": "Colombia", "seed_usd": 420 },
+        { "code": "KEF", "city": "Reykjavik", "country": "Iceland", "seed_usd": 580 },
+        { "code": "OAX", "city": "Oaxaca", "country": "Mexico", "seed_usd": 460 },
+        { "code": "LJU", "city": "Ljubljana", "country": "Slovenia", "seed_usd": 780 },
+        { "code": "RAK", "city": "Marrakech", "country": "Morocco", "seed_usd": 820 }
+      ]
+    },
+    "eat_yeet": {
+      "label": "Eat & Yeet",
+      "tagline": "World-class food & culture capitals where airline competition triggers steep drops.",
+      "trip_days": 7,
+      "destinations": [
+        { "code": "LIS", "city": "Lisbon", "country": "Portugal", "seed_usd": 680 },
+        { "code": "NRT", "city": "Tokyo", "country": "Japan", "seed_usd": 1050 },
+        { "code": "MEX", "city": "Mexico City", "country": "Mexico", "seed_usd": 380 },
+        { "code": "FCO", "city": "Rome", "country": "Italy", "seed_usd": 760 },
+        { "code": "IST", "city": "Istanbul", "country": "Turkey", "seed_usd": 840 },
+        { "code": "ICN", "city": "Seoul", "country": "South Korea", "seed_usd": 1080 }
+      ]
+    },
+    "quick_yeet": {
+      "label": "Quick Yeet",
+      "tagline": "Low-PTO, 3–5 day hops you can pull off on a whim.",
+      "trip_days": 4,
+      "destinations": [
+        { "code": "SJU", "city": "San Juan", "country": "Puerto Rico", "seed_usd": 290 },
+        { "code": "YUL", "city": "Montreal", "country": "Canada", "seed_usd": 360 },
+        { "code": "CUN", "city": "Cancún", "country": "Mexico", "seed_usd": 310 },
+        { "code": "MSY", "city": "New Orleans", "country": "USA", "seed_usd": 210 },
+        { "code": "SJD", "city": "Cabo San Lucas", "country": "Mexico", "seed_usd": 410 },
+        { "code": "YYC", "city": "Banff / Calgary", "country": "Canada", "seed_usd": 440 }
+      ]
+    },
+    "beach_yeet": {
+      "label": "Beach Yeet",
+      "tagline": "Warm coasts & islands—hunting shoulder-season price cliffs.",
+      "trip_days": 6,
+      "destinations": [
+        { "code": "LIR", "city": "Guanacaste", "country": "Costa Rica", "seed_usd": 420 },
+        { "code": "AUA", "city": "Aruba", "country": "Aruba", "seed_usd": 440 },
+        { "code": "PMI", "city": "Mallorca", "country": "Spain", "seed_usd": 740 },
+        { "code": "MBJ", "city": "Montego Bay", "country": "Jamaica", "seed_usd": 360 },
+        { "code": "HER", "city": "Crete", "country": "Greece", "seed_usd": 860 },
+        { "code": "DPS", "city": "Bali", "country": "Indonesia", "seed_usd": 1180 }
+      ]
+    },
+    "peak_yeet": {
+      "label": "Peak Yeet",
+      "tagline": "Fjords, Alps, volcanoes, big drama—expensive routes where a 20% dip is a green light.",
+      "trip_days": 7,
+      "destinations": [
+        { "code": "ZRH", "city": "Zurich / Alps", "country": "Switzerland", "seed_usd": 820 },
+        { "code": "BGO", "city": "Bergen / Fjords", "country": "Norway", "seed_usd": 840 },
+        { "code": "ANC", "city": "Anchorage", "country": "USA", "seed_usd": 560 },
+        { "code": "SLC", "city": "Salt Lake City", "country": "USA", "seed_usd": 320 },
+        { "code": "TOS", "city": "Tromsø", "country": "Norway", "seed_usd": 920 },
+        { "code": "ZQN", "city": "Queenstown", "country": "New Zealand", "seed_usd": 1350 }
+      ]
+    },
+    "cheap_seat": {
+      "label": "Cheap Seat",
+      "tagline": "Cutthroat budget gateways where absurdly cheap international round-trips happen.",
+      "trip_days": 6,
+      "destinations": [
+        { "code": "DUB", "city": "Dublin", "country": "Ireland", "seed_usd": 580 },
+        { "code": "MAD", "city": "Madrid", "country": "Spain", "seed_usd": 640 },
+        { "code": "LHR", "city": "London", "country": "UK", "seed_usd": 660 },
+        { "code": "BOG", "city": "Bogotá", "country": "Colombia", "seed_usd": 390 },
+        { "code": "SAL", "city": "San Salvador", "country": "El Salvador", "seed_usd": 320 },
+        { "code": "BKK", "city": "Bangkok", "country": "Thailand", "seed_usd": 1020 }
+      ]
+    }
+  }
+}
