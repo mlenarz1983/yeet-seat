@@ -106,24 +106,34 @@ function formatDateRange(dep, ret) {
   return `${fmt(dep)} – ${fmt(ret)}`;
 }
 
-function renderSparkline(points) {
-  if (!points || points.length < 2) return "";
-  const w = 180;
-  const h = 30;
-  const pad = 3;
+function renderSparkline(points, highlightIdx = null, label = "") {
+  if (!points || points.length < 3) return "";
+  const w = 220;
+  const h = 36;
+  const padX = 4;
+  const padY = 5;
   const min = Math.min(...points);
   const max = Math.max(...points);
   const range = max - min || 1;
   const coords = points.map((p, i) => {
-    const x = pad + (i / (points.length - 1)) * (w - pad * 2);
-    const y = h - pad - ((p - min) / range) * (h - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
+    const x = padX + (i / (points.length - 1)) * (w - padX * 2);
+    const y = h - padY - ((p - min) / range) * (h - padY * 2);
+    return [x, y];
   });
-  const last = coords[coords.length - 1].split(",");
+  const linePts = coords.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
+  const areaPts = `${coords[0][0].toFixed(1)},${h - padY} ${linePts} ${coords[coords.length - 1][0].toFixed(1)},${h - padY}`;
+  const idx =
+    highlightIdx !== null && highlightIdx !== undefined && highlightIdx >= 0 && highlightIdx < coords.length
+      ? highlightIdx
+      : coords.length - 1;
+  const [hx, hy] = coords[idx];
+  const caption = label ? `<div class="spark-caption mono">${label}</div>` : "";
   return `
-    <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" style="display:block; margin-top:6px;">
-      <polyline fill="none" stroke="#1c6b4e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${coords.join(" ")}" />
-      <circle cx="${last[0]}" cy="${last[1]}" r="3" fill="#e04f26" />
+    ${caption}
+    <svg viewBox="0 0 ${w} ${h}" width="100%" height="${h}" preserveAspectRatio="none" style="display:block; margin-top:4px;">
+      <polygon fill="rgba(28, 107, 78, 0.11)" points="${areaPts}" />
+      <polyline fill="none" stroke="#1c6b4e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="${linePts}" />
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="3.4" fill="#e04f26" stroke="#f6f4ef" stroke-width="1.4" />
     </svg>
   `;
 }
@@ -207,7 +217,7 @@ function renderDealCard(deal, index, allowSealed) {
           <div class="range-fill" style="width:${posPct.toFixed(0)}%;"></div>
           <div class="range-marker" style="left:${posPct.toFixed(0)}%;"></div>
         </div>
-        ${renderSparkline(deal.sparkline)}
+        ${renderSparkline(deal.sparkline, deal.sparkline_highlight_idx, deal.sparkline_label)}
       </div>
 
       <p class="pitch-text">${deal.pitch}</p>
@@ -324,8 +334,10 @@ function renderDropTab() {
   const grid = document.getElementById("dropGrid");
   const dotsEl = document.getElementById("deckDots");
   const dropDeals = state.dropIds.length
-    ? state.dropIds.map((id) => state.deals.find((d) => d.id === id)).filter(Boolean)
-    : state.deals.slice(0, 6);
+    ? state.dropIds
+        .map((id) => state.deals.find((d) => d.id === id))
+        .filter((d) => d && d.pct_off > 0)
+    : state.deals.filter((d) => d.pct_off > 0).slice(0, 6);
 
   if (!dropDeals.length) {
     grid.innerHTML = `<div class="empty-box">No deals scanned for ${state.prefs.hub} yet. Your next scheduled drop lands Mon &amp; Thu.</div>`;

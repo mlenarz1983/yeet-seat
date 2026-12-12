@@ -45,14 +45,25 @@ LOCAL_ALERTS_PATH = LOCAL_CACHE_DIR / "alerts.json"
 LOCAL_PHOTO_CACHE_PATH = LOCAL_CACHE_DIR / "photos.json"
 SAMPLE_DEALS_PATH = ROOT_DIR / "public" / "sample-deals.json"
 
-# Opinionated Top-10 airlines that realistically drop great deals
-OPINIONATED_AIRLINES = ["DL", "UA", "AA", "B6", "AS", "AF", "KL", "BA", "TP", "AV"]
+# Opinionated 14 deal carriers (Major A-Z + Ultra-Low-Cost "For the Brave")
+OPINIONATED_AIRLINES = ["AF", "AS", "AA", "BA", "DL", "B6", "KL", "LH", "WN", "UA", "VS", "G4", "F9", "NK"]
 
 STOPS_MAP = {
     "nonstop": MaxStops.NON_STOP,
     "one_stop": MaxStops.ONE_STOP_OR_FEWER,
     "any": MaxStops.ANY,
 }
+
+PHOTO_TITLE_OVERRIDES = {
+    "aruba": ["Eagle Beach", "Oranjestad, Aruba"],
+    "guanacaste": ["Guanacaste Province", "Tamarindo, Costa Rica"],
+    "azores": ["São Miguel Island", "Ponta Delgada"],
+    "banff / calgary": ["Banff National Park", "Calgary"],
+    "bergen / fjords": ["Bryggen", "Bergen"],
+    "zurich / alps": ["Zürich", "Swiss Alps"],
+}
+
+BAD_IMAGE_TOKENS = (".svg", ".tif", ".tiff", "flag_of", "coat_of_arms", "emblem_of", "locator_map", "location_map")
 
 
 def load_baskets() -> dict[str, Any]:
@@ -67,37 +78,71 @@ def build_google_flights_url(origin: str, dest: str, dep_date: str, ret_date: st
     )
 
 
+def _is_usable_photo_url(url: str) -> bool:
+    if not url:
+        return False
+    low = url.lower()
+    return not any(tok in low for tok in BAD_IMAGE_TOKENS)
+
+
+def _fetch_wiki_summary_image(title: str) -> str:
+    url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title.replace(' ', '_'))}"
+    req = urllib.request.Request(url, headers={"User-Agent": "YeetSeat/2.2 (travel-deals-pwa)"})
+    with urllib.request.urlopen(req, timeout=6) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+        orig = (data.get("originalimage") or {}).get("source") or ""
+        thumb = (data.get("thumbnail") or {}).get("source") or ""
+        # Prefer high-res originalimage (untouched URL, never rewritten) over 330px thumbnail
+        if _is_usable_photo_url(orig):
+            return orig
+        if _is_usable_photo_url(thumb):
+            return thumb
+    return ""
+
+
 def fetch_wikipedia_photo(city: str, country: str, photo_cache: dict[str, str]) -> str:
-    """Fetch a real editorial city photograph via the free Wikipedia REST API (skipping SVG flags/maps)."""
+    """Fetch a crisp editorial city photograph via the free Wikipedia REST API (skipping SVG flags/maps)."""
     cache_key = f"{city}|{country}"
-    if cache_key in photo_cache:
-        return photo_cache[cache_key]
+    cached = photo_cache.get(cache_key)
+    if cached and _is_usable_photo_url(cached) and "/330px-" not in cached:
+        return cached
 
     clean_city = city.split("/")[0].strip()
+    overrides = PHOTO_TITLE_OVERRIDES.get(city.lower(), []) or PHOTO_TITLE_OVERRIDES.get(clean_city.lower(), [])
     candidates = [
-        f"{clean_city}, {country}",
+        *overrides,
+        f"{clean_city}, {country}" if country and country.lower() != clean_city.lower() else "",
         clean_city,
-        f"{clean_city} tourism",
-        f"Oranjestad, Aruba" if clean_city.lower() == "aruba" else "",
-        f"Guanacaste Province" if clean_city.lower() == "guanacaste" else "",
+        f"{clean_city} skyline",
     ]
+
     for title in [c for c in candidates if c]:
-        url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title.replace(' ', '_'))}"
-        req = urllib.request.Request(url, headers={"User-Agent": "YeetSeat/2.1 (travel-deals-pwa)"})
         try:
-            with urllib.request.urlopen(req, timeout=6) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-                thumb = (data.get("thumbnail") or {}).get("source") or ""
-                orig = (data.get("originalimage") or {}).get("source") or ""
-                img = thumb or orig
-                # Skip SVG flags/emblems/maps — we want real photography
-                if img and ".svg" not in img.lower():
-                    photo_cache[cache_key] = img
-                    return img
+            img = _fetch_wiki_summary_image(title)
+            if img:
+                photo_cache[cache_key] = img
+                return img
         except Exception:
             continue
 
-    photo_cache[cache_key] = ""
+    # Fallback: Wikipedia title search for the city/country
+    try:
+        q = urllib.parse.quote(f"{clean_city} {country}".strip())
+        search_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={q}&srlimit=3&format=json"
+        req = urllib.request.Request(search_url, headers={"User-Agent": "YeetSeat/2.2 (travel-deals-pwa)"})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            sdata = json.loads(resp.read().decode("utf-8"))
+            for hit in (sdata.get("query") or {}).get("search", []):
+                try:
+                    img = _fetch_wiki_summary_image(hit["title"])
+                    if img:
+                        photo_cache[cache_key] = img
+                        return img
+                except Exception:
+                    continue
+    except Exception:
+        pass
+
     return ""
 
 
@@ -232,16 +277,19 @@ def scan_route_cheapest(
     if not valid:
         return None
 
-    best = min(valid, key=lambda r: r.price)
+    valid_sorted = sorted(valid, key=lambda r: r.date[0])
+    best_idx, best = min(enumerate(valid_sorted), key=lambda pair: pair[1].price)
     dep_dt, ret_dt = best.date
     dep_str = dep_dt.strftime("%Y-%m-%d")
     ret_str = ret_dt.strftime("%Y-%m-%d")
-    window_prices = [round(float(r.price)) for r in valid]
+    window_prices = [round(float(r.price)) for r in valid_sorted]
 
     return {
         "price": round(float(best.price)),
         "window_high": max(window_prices),
         "window_median": round(statistics.median(window_prices)),
+        "calendar_prices": window_prices,
+        "best_calendar_idx": best_idx,
         "currency": getattr(best, "currency", "USD") or "USD",
         "depart_date": dep_str,
         "return_date": ret_str,
@@ -444,6 +492,13 @@ def run_scan_for_hub(
 
     deals: list[dict[str, Any]] = []
     certified_alerts: list[dict[str, Any]] = []
+    existing_pitches: dict[str, str] = {}
+    if db is not None and not os.environ.get("GEMINI_API_KEY", "").strip():
+        prev_snap = db.collection("snapshots").document(hub).get()
+        if prev_snap.exists:
+            for d in (prev_snap.to_dict() or {}).get("deals", []):
+                if d.get("id") and d.get("pitch") and "Typical baseline is ~$" not in d["pitch"]:
+                    existing_pitches[d["id"]] = d["pitch"]
 
     print(f"\n[Yeet Seat] Scanning {len(tasks)} routes from {hub} (stops={max_stops}, airlines={airlines or 'any'})...")
     for idx, t in enumerate(tasks, 1):
@@ -457,6 +512,7 @@ def run_scan_for_hub(
             months=t["months"] or None,
         )
         if not result:
+            time.sleep(random.uniform(2.0, 3.5))
             continue
 
         route_id = f"{hub}_{dest}" + (f"_{t['goal_id']}" if t["goal_id"] else "")
@@ -484,16 +540,28 @@ def run_scan_for_hub(
 
         history_prices = [e["price"] for e in entries]
         scoring = score_deal(price, t["seed_usd"], history_prices, result["window_high"])
-        sparkline = history_prices[-30:]
-        if len(sparkline) == 1:
-            sparkline = [t["seed_usd"], price]
+        calendar_prices = result.get("calendar_prices") or []
+        if len(history_prices) >= 5:
+            sparkline = history_prices[-30:]
+            sparkline_highlight_idx = len(sparkline) - 1
+            sparkline_label = f"{len(sparkline)}-day price history"
+        elif len(calendar_prices) >= 3:
+            sparkline = calendar_prices
+            sparkline_highlight_idx = result.get("best_calendar_idx", 0)
+            sparkline_label = f"{len(calendar_prices)}-day fare window · lowest marked"
+        else:
+            sparkline = []
+            sparkline_highlight_idx = None
+            sparkline_label = ""
 
         photo_url = fetch_wikipedia_photo(t["city"], t["country"], photo_cache)
 
-        if use_gemini and scoring["tier"] in ("certified", "solid"):
+        if use_gemini and scoring["tier"] in ("certified", "solid") and os.environ.get("GEMINI_API_KEY", "").strip():
             pitch = generate_gemini_pitch(
                 hub, t["city"], t["country"], price, scoring["pct_off"], result["depart_date"], t["basket_label"]
             )
+        elif route_id in existing_pitches:
+            pitch = existing_pitches[route_id]
         else:
             pitch = (
                 f"${price} round-trip from {hub} to {t['city']} ({result['depart_date']}). "
@@ -526,6 +594,8 @@ def run_scan_for_hub(
             "verdict": scoring["verdict"],
             "tier": scoring["tier"],
             "sparkline": sparkline,
+            "sparkline_highlight_idx": sparkline_highlight_idx,
+            "sparkline_label": sparkline_label,
             "pitch": pitch,
             "scanned_at": now_iso,
         }
@@ -541,12 +611,15 @@ def run_scan_for_hub(
             certified_alerts.append(deal_record)
 
         if idx < len(tasks):
-            time.sleep(random.uniform(0.5, 1.0))
+            time.sleep(random.uniform(1.2, 2.2))
 
     deals.sort(key=lambda d: (-d["pct_off"], d["price"]))
 
-    # Curated "This Week's Drop": top 6 distinct standout deals for the mystery playlist
-    drop_ids = [d["id"] for d in deals[:6]]
+    # Curated "This Drop": strictly below-baseline deals only (never pad with above-average fares)
+    genuine_deals = [d for d in deals if d["pct_off"] >= 10]
+    if len(genuine_deals) < 3:
+        genuine_deals = [d for d in deals if d["pct_off"] > 0]
+    drop_ids = [d["id"] for d in genuine_deals[:6]]
 
     snapshot = {
         "hub": hub,
