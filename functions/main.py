@@ -100,6 +100,7 @@ def send_resend_email(
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            "User-Agent": "YeetSeat/3.0",
         },
         method="POST",
     )
