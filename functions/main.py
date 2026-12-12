@@ -1,26 +1,20 @@
 """
-Yeet Seat — Native Firebase Scheduled Cloud Function (Python 3.12).
+Yeet Seat v3 — Native Firebase Scheduled Cloud Functions (Python 3.12).
 
-Runs completely inside Firebase (no Antigravity/Jetski automation needed):
-- Schedule: Mondays & Thursdays at 4:20 PM America/New_York
-- Scans Google Flights via FlightClaw (fli) using users' Firestore preferences & Yeet Goals
-- Writes updated snapshots, price history, and Wikipedia album art to Firestore
-- Sends editorial Yeet Seat Drop emails via Resend (free tier: 100 emails/day)
-- Logs every sent email to Firestore `email_logs` so it appears in the Drop Log tab
-
-Prerequisites to deploy:
-  1. Upgrade project `yeet-seat` to Blaze plan ($0.00/mo at this volume; free tier = 2M invocations/mo)
-  2. Set secrets:
-       firebase functions:secrets:set GEMINI_API_KEY
-       firebase functions:secrets:set RESEND_API_KEY
-  3. Deploy:
-       firebase deploy --only functions
+Two decoupled, cost-hardened (max_instances=1) functions:
+1. `yeet_seat_collector`: Runs every 30 minutes, scanning 6 least-recently-scanned
+   (route, 61-day window) tasks across the 150-city active roster (from the 500-city catalog)
+   + 100% of user My Goals pinned in the priority lane, with an adaptive HTTP 429 circuit breaker.
+2. `yeet_seat_drop`: Runs Mon & Thu at 4:20 PM America/New_York with ZERO Google Flights scraping.
+   Reads Firestore only, scores deals with seasonality-free dual baselines (zero seed_usd, zero padding),
+   updates snapshots/{HUB}, and sends a unified Drop + My Goals email via Resend.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import sys
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,17 +22,20 @@ from pathlib import Path
 from firebase_admin import firestore, initialize_app
 from firebase_functions import options, scheduler_fn
 
-# Self-contained scanner module bundled inside functions/
-import sys
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from yeet_scan import load_baskets, run_scan_for_hub  # noqa: E402
+from yeet_scan import curate_drop_from_firestore, load_baskets, run_collector_batch  # noqa: E402
 
 initialize_app()
 
 
-def send_resend_email(to_email: str, subject: str, deals: list[dict]) -> bool:
-    """Send a crisp editorial HTML drop email via Resend's free HTTPS API."""
+def send_resend_email(
+    to_email: str,
+    subject: str,
+    deals: list[dict],
+    kicker: str = "YEET SEAT · TWICE-WEEKLY DROP",
+    headline: str = "Seats worth dropping everything for.",
+) -> bool:
+    """Send a crisp editorial HTML drop email via Resend's HTTPS API."""
     api_key = os.environ.get("RESEND_API_KEY", "").strip()
     if not api_key:
         print("[Yeet Seat] RESEND_API_KEY not set — skipping email send.")
@@ -47,17 +44,20 @@ def send_resend_email(to_email: str, subject: str, deals: list[dict]) -> bool:
     from_addr = os.environ.get("YEET_FROM_EMAIL", "Yeet Seat <onboarding@resend.dev>")
 
     rows_html = ""
-    for d in deals[:5]:
+    for d in deals[:6]:
+        conf = d.get("confidence_label") or ""
+        conf_suffix = f" · {conf}" if conf else ""
+        goal_tag = f" · {d.get('basket_label', '')}" if d.get("basket") == "goal" else ""
         rows_html += f"""
         <div style="background:#ffffff;border:1px solid #e5e1d8;border-radius:12px;padding:18px;margin-bottom:14px;">
           <div style="font-family:monospace;font-size:11px;letter-spacing:0.08em;color:#e04f26;font-weight:700;">
-            {d['verdict']} · {d['origin']} → {d['destination']} · {d['pct_off']}% BELOW TYPICAL
+            {d['verdict']} · {d['origin']} → {d['destination']} · {d['pct_off']}% BELOW TYPICAL{conf_suffix}{goal_tag}
           </div>
           <div style="font-family:Georgia,serif;font-size:24px;color:#141413;margin:6px 0 4px;">
             {d['city']}, {d['country']} — <strong>${d['price']} RT</strong>
           </div>
           <div style="font-size:13px;color:#6b665e;margin-bottom:10px;">
-            {d['depart_date']} to {d['return_date']} · {d.get('stops_label', '≤ 1 stop')} · Saves ~${d.get('savings_usd', 0)}
+            {d['depart_date']} to {d['return_date']} ({d.get('trip_days', 6)}d) · {d.get('stops_label', '≤ 1 stop')} · Saves ~${d.get('savings_usd', 0)}
           </div>
           <p style="font-size:14px;color:#363430;line-height:1.5;margin:0 0 12px;">{d['pitch']}</p>
           <a href="{d['google_flights_url']}" style="display:inline-block;background:#141413;color:#f6f4ef;text-decoration:none;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;">
@@ -70,10 +70,10 @@ def send_resend_email(to_email: str, subject: str, deals: list[dict]) -> bool:
     <div style="background:#f6f4ef;padding:28px 18px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;">
       <div style="max-width:560px;margin:0 auto;">
         <div style="font-family:monospace;font-size:11px;letter-spacing:0.12em;color:#e04f26;margin-bottom:6px;">
-          YEET SEAT · TWICE-WEEKLY DROP
+          {kicker}
         </div>
         <h1 style="font-family:Georgia,serif;font-weight:400;font-size:32px;color:#141413;margin:0 0 18px;">
-          Seats worth dropping everything for.
+          {headline}
         </h1>
         {rows_html}
         <div style="margin-top:22px;text-align:center;">
@@ -108,46 +108,60 @@ def send_resend_email(to_email: str, subject: str, deals: list[dict]) -> bool:
 
 
 @scheduler_fn.on_schedule(
+    schedule="*/30 * * * *",
+    timezone=scheduler_fn.Timezone("America/New_York"),
+    memory=options.MemoryOption.MB_512,
+    timeout_sec=180,
+    max_instances=1,
+    secrets=["GEMINI_API_KEY"],
+)
+def yeet_seat_collector(event: scheduler_fn.ScheduledEvent) -> None:
+    """Trickle collector: scans 6 route-windows every 30 min (Goals pinned first) with 429 circuit breaker."""
+    db = firestore.client()
+    baskets = load_baskets()
+    out = run_collector_batch(db=db, baskets=baskets, batch_size=6)
+    print(f"[yeet_seat_collector] Completed: {out}")
+
+
+@scheduler_fn.on_schedule(
     schedule="20 16 * * 1,4",
     timezone=scheduler_fn.Timezone("America/New_York"),
     memory=options.MemoryOption.MB_512,
     timeout_sec=300,
+    max_instances=1,
     secrets=["GEMINI_API_KEY", "RESEND_API_KEY"],
 )
 def yeet_seat_drop(event: scheduler_fn.ScheduledEvent) -> None:
-    """Runs Mon & Thu at 4:20 PM ET inside Firebase: scans fares, updates Firestore, sends Drop email."""
+    """Mon & Thu Drop curator: reads Firestore only (zero scraping), sends unified Drop + Goals email."""
     db = firestore.client()
-    baskets = load_baskets()
-    photo_cache: dict[str, str] = {}
 
     users = list(db.collection("users").stream())
     if not users:
-        users_data = [{"email": "mlenarz@gmail.com", "hub": "ATL", "max_stops": "one_stop", "airlines": [], "goals": []}]
-        user_refs = []
+        users_data = [{"email": "mlenarz@gmail.com", "hub": "ATL", "max_stops": "one_stop", "airlines": []}]
     else:
         users_data = [u.to_dict() or {} for u in users]
-        user_refs = [(u.reference, u.to_dict() or {}) for u in users]
 
     for u in users_data:
         hub = (u.get("hub") or "ATL").strip().upper()
-        out = run_scan_for_hub(
+        out = curate_drop_from_firestore(
+            db=db,
             hub=hub,
-            baskets=baskets,
             max_stops=u.get("max_stops") or "one_stop",
             airlines=u.get("airlines") or [],
-            goals=u.get("goals") or [],
-            db=db,
-            local_history={},
-            photo_cache=photo_cache,
             use_gemini=True,
         )
 
-        alerts = out["alerts"]
+        drop_deals = out["drop_deals"]
         to_email = u.get("email") or "mlenarz@gmail.com"
-        if alerts:
-            top = alerts[0]
-            subject = f"Yeet Seat Drop: {top['city']} ${top['price']} RT (-{top['pct_off']}%)"
-            sent = send_resend_email(to_email, subject, alerts)
+        if drop_deals:
+            top = drop_deals[0]
+            has_goal = any(d.get("basket") == "goal" for d in drop_deals)
+            subject = (
+                f"Yeet Seat Drop (+ Goal Hit!): {top['city']} ${top['price']} RT (-{top['pct_off']}%)"
+                if has_goal
+                else f"Yeet Seat Drop: {top['city']} ${top['price']} RT (-{top['pct_off']}%)"
+            )
+            sent = send_resend_email(to_email, subject, drop_deals)
             if sent:
                 now = datetime.now(timezone.utc)
                 db.collection("email_logs").document(now.strftime("%Y%m%d_%H%M%S")).set(
@@ -163,11 +177,7 @@ def yeet_seat_drop(event: scheduler_fn.ScheduledEvent) -> None:
                                 "price": d["price"],
                                 "pct_off": d["pct_off"],
                             }
-                            for d in alerts[:5]
+                            for d in drop_deals[:6]
                         ],
                     }
                 )
-
-    for uref, udata in user_refs:
-        if udata.get("goals"):
-            uref.update({"goals": udata["goals"]})

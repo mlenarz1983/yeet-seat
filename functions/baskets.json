@@ -5,12 +5,426 @@
       "tagline": "Wildcard spots you'd never search on a Tuesday—until a cheap fare dares you.",
       "trip_days": 7,
       "destinations": [
-        { "code": "PDL", "city": "Azores", "country": "Portugal", "seed_usd": 640 },
-        { "code": "MDE", "city": "Medellín", "country": "Colombia", "seed_usd": 420 },
-        { "code": "KEF", "city": "Reykjavik", "country": "Iceland", "seed_usd": 580 },
-        { "code": "OAX", "city": "Oaxaca", "country": "Mexico", "seed_usd": 460 },
-        { "code": "LJU", "city": "Ljubljana", "country": "Slovenia", "seed_usd": 780 },
-        { "code": "RAK", "city": "Marrakech", "country": "Morocco", "seed_usd": 820 }
+        {
+          "code": "PDL",
+          "city": "Azores",
+          "country": "Portugal"
+        },
+        {
+          "code": "MDE",
+          "city": "Medellín",
+          "country": "Colombia"
+        },
+        {
+          "code": "KEF",
+          "city": "Reykjavik",
+          "country": "Iceland"
+        },
+        {
+          "code": "OAX",
+          "city": "Oaxaca",
+          "country": "Mexico"
+        },
+        {
+          "code": "LJU",
+          "city": "Ljubljana",
+          "country": "Slovenia"
+        },
+        {
+          "code": "RAK",
+          "city": "Marrakech",
+          "country": "Morocco"
+        },
+        {
+          "code": "TBS",
+          "city": "Tbilisi",
+          "country": "Georgia"
+        },
+        {
+          "code": "EVN",
+          "city": "Yerevan",
+          "country": "Armenia"
+        },
+        {
+          "code": "ALA",
+          "city": "Almaty",
+          "country": "Kazakhstan"
+        },
+        {
+          "code": "TAS",
+          "city": "Tashkent",
+          "country": "Uzbekistan"
+        },
+        {
+          "code": "TLL",
+          "city": "Tallinn",
+          "country": "Estonia"
+        },
+        {
+          "code": "RIX",
+          "city": "Riga",
+          "country": "Latvia"
+        },
+        {
+          "code": "VNO",
+          "city": "Vilnius",
+          "country": "Lithuania"
+        },
+        {
+          "code": "GDN",
+          "city": "Gdańsk",
+          "country": "Poland"
+        },
+        {
+          "code": "KRK",
+          "city": "Kraków",
+          "country": "Poland"
+        },
+        {
+          "code": "WRO",
+          "city": "Wrocław",
+          "country": "Poland"
+        },
+        {
+          "code": "SOF",
+          "city": "Sofia",
+          "country": "Bulgaria"
+        },
+        {
+          "code": "OTP",
+          "city": "Bucharest",
+          "country": "Romania"
+        },
+        {
+          "code": "CLJ",
+          "city": "Cluj-Napoca",
+          "country": "Romania"
+        },
+        {
+          "code": "BEG",
+          "city": "Belgrade",
+          "country": "Serbia"
+        },
+        {
+          "code": "SJJ",
+          "city": "Sarajevo",
+          "country": "Bosnia & Herzegovina"
+        },
+        {
+          "code": "TIA",
+          "city": "Tirana",
+          "country": "Albania"
+        },
+        {
+          "code": "SKP",
+          "city": "Skopje",
+          "country": "North Macedonia"
+        },
+        {
+          "code": "TGD",
+          "city": "Podgorica",
+          "country": "Montenegro"
+        },
+        {
+          "code": "PRN",
+          "city": "Pristina",
+          "country": "Kosovo"
+        },
+        {
+          "code": "ZAG",
+          "city": "Zagreb",
+          "country": "Croatia"
+        },
+        {
+          "code": "BTS",
+          "city": "Bratislava",
+          "country": "Slovakia"
+        },
+        {
+          "code": "BUD",
+          "city": "Budapest",
+          "country": "Hungary"
+        },
+        {
+          "code": "PRG",
+          "city": "Prague",
+          "country": "Czechia"
+        },
+        {
+          "code": "OPO",
+          "city": "Porto",
+          "country": "Portugal"
+        },
+        {
+          "code": "FNC",
+          "city": "Madeira",
+          "country": "Portugal"
+        },
+        {
+          "code": "SVQ",
+          "city": "Seville",
+          "country": "Spain"
+        },
+        {
+          "code": "GRX",
+          "city": "Granada",
+          "country": "Spain"
+        },
+        {
+          "code": "BIO",
+          "city": "Bilbao",
+          "country": "Spain"
+        },
+        {
+          "code": "SCQ",
+          "city": "Santiago de Compostela",
+          "country": "Spain"
+        },
+        {
+          "code": "VLC",
+          "city": "Valencia",
+          "country": "Spain"
+        },
+        {
+          "code": "PMO",
+          "city": "Palermo",
+          "country": "Italy"
+        },
+        {
+          "code": "CTA",
+          "city": "Catania",
+          "country": "Italy"
+        },
+        {
+          "code": "BRI",
+          "city": "Bari",
+          "country": "Italy"
+        },
+        {
+          "code": "VRN",
+          "city": "Verona",
+          "country": "Italy"
+        },
+        {
+          "code": "TRN",
+          "city": "Turin",
+          "country": "Italy"
+        },
+        {
+          "code": "GOA",
+          "city": "Genoa",
+          "country": "Italy"
+        },
+        {
+          "code": "SKG",
+          "city": "Thessaloniki",
+          "country": "Greece"
+        },
+        {
+          "code": "LCA",
+          "city": "Larnaca",
+          "country": "Cyprus"
+        },
+        {
+          "code": "MLA",
+          "city": "Valletta",
+          "country": "Malta"
+        },
+        {
+          "code": "CMN",
+          "city": "Casablanca",
+          "country": "Morocco"
+        },
+        {
+          "code": "FEZ",
+          "city": "Fez",
+          "country": "Morocco"
+        },
+        {
+          "code": "TNG",
+          "city": "Tangier",
+          "country": "Morocco"
+        },
+        {
+          "code": "TUN",
+          "city": "Tunis",
+          "country": "Tunisia"
+        },
+        {
+          "code": "AMM",
+          "city": "Amman",
+          "country": "Jordan"
+        },
+        {
+          "code": "MCT",
+          "city": "Muscat",
+          "country": "Oman"
+        },
+        {
+          "code": "GYD",
+          "city": "Baku",
+          "country": "Azerbaijan"
+        },
+        {
+          "code": "KTM",
+          "city": "Kathmandu",
+          "country": "Nepal"
+        },
+        {
+          "code": "CMB",
+          "city": "Colombo",
+          "country": "Sri Lanka"
+        },
+        {
+          "code": "ULN",
+          "city": "Ulaanbaatar",
+          "country": "Mongolia"
+        },
+        {
+          "code": "LPQ",
+          "city": "Luang Prabang",
+          "country": "Laos"
+        },
+        {
+          "code": "DAD",
+          "city": "Da Nang",
+          "country": "Vietnam"
+        },
+        {
+          "code": "HAN",
+          "city": "Hanoi",
+          "country": "Vietnam"
+        },
+        {
+          "code": "KHH",
+          "city": "Kaohsiung",
+          "country": "Taiwan"
+        },
+        {
+          "code": "FUK",
+          "city": "Fukuoka",
+          "country": "Japan"
+        },
+        {
+          "code": "CTS",
+          "city": "Sapporo",
+          "country": "Japan"
+        },
+        {
+          "code": "OKA",
+          "city": "Okinawa",
+          "country": "Japan"
+        },
+        {
+          "code": "PUS",
+          "city": "Busan",
+          "country": "South Korea"
+        },
+        {
+          "code": "CJU",
+          "city": "Jeju",
+          "country": "South Korea"
+        },
+        {
+          "code": "CEB",
+          "city": "Cebu",
+          "country": "Philippines"
+        },
+        {
+          "code": "KCH",
+          "city": "Kuching",
+          "country": "Malaysia"
+        },
+        {
+          "code": "PEN",
+          "city": "Penang",
+          "country": "Malaysia"
+        },
+        {
+          "code": "JOG",
+          "city": "Yogyakarta",
+          "country": "Indonesia"
+        },
+        {
+          "code": "WDH",
+          "city": "Windhoek",
+          "country": "Namibia"
+        },
+        {
+          "code": "KGL",
+          "city": "Kigali",
+          "country": "Rwanda"
+        },
+        {
+          "code": "ADD",
+          "city": "Addis Ababa",
+          "country": "Ethiopia"
+        },
+        {
+          "code": "NBO",
+          "city": "Nairobi",
+          "country": "Kenya"
+        },
+        {
+          "code": "DAR",
+          "city": "Dar es Salaam",
+          "country": "Tanzania"
+        },
+        {
+          "code": "DKR",
+          "city": "Dakar",
+          "country": "Senegal"
+        },
+        {
+          "code": "ACC",
+          "city": "Accra",
+          "country": "Ghana"
+        },
+        {
+          "code": "MRU",
+          "city": "Mauritius",
+          "country": "Mauritius"
+        },
+        {
+          "code": "TNR",
+          "city": "Antananarivo",
+          "country": "Madagascar"
+        },
+        {
+          "code": "UIO",
+          "city": "Quito",
+          "country": "Ecuador"
+        },
+        {
+          "code": "GYE",
+          "city": "Guayaquil",
+          "country": "Ecuador"
+        },
+        {
+          "code": "LPB",
+          "city": "La Paz",
+          "country": "Bolivia"
+        },
+        {
+          "code": "MVD",
+          "city": "Montevideo",
+          "country": "Uruguay"
+        },
+        {
+          "code": "ASU",
+          "city": "Asunción",
+          "country": "Paraguay"
+        },
+        {
+          "code": "COR",
+          "city": "Córdoba",
+          "country": "Argentina"
+        },
+        {
+          "code": "MDZ",
+          "city": "Mendoza",
+          "country": "Argentina"
+        }
       ]
     },
     "eat_yeet": {
@@ -18,12 +432,426 @@
       "tagline": "World-class food & culture capitals where airline competition triggers steep drops.",
       "trip_days": 7,
       "destinations": [
-        { "code": "LIS", "city": "Lisbon", "country": "Portugal", "seed_usd": 680 },
-        { "code": "NRT", "city": "Tokyo", "country": "Japan", "seed_usd": 1050 },
-        { "code": "MEX", "city": "Mexico City", "country": "Mexico", "seed_usd": 380 },
-        { "code": "FCO", "city": "Rome", "country": "Italy", "seed_usd": 760 },
-        { "code": "IST", "city": "Istanbul", "country": "Turkey", "seed_usd": 840 },
-        { "code": "ICN", "city": "Seoul", "country": "South Korea", "seed_usd": 1080 }
+        {
+          "code": "LIS",
+          "city": "Lisbon",
+          "country": "Portugal"
+        },
+        {
+          "code": "NRT",
+          "city": "Tokyo",
+          "country": "Japan"
+        },
+        {
+          "code": "MEX",
+          "city": "Mexico City",
+          "country": "Mexico"
+        },
+        {
+          "code": "FCO",
+          "city": "Rome",
+          "country": "Italy"
+        },
+        {
+          "code": "IST",
+          "city": "Istanbul",
+          "country": "Turkey"
+        },
+        {
+          "code": "ICN",
+          "city": "Seoul",
+          "country": "South Korea"
+        },
+        {
+          "code": "KIX",
+          "city": "Osaka",
+          "country": "Japan"
+        },
+        {
+          "code": "HND",
+          "city": "Tokyo Haneda",
+          "country": "Japan"
+        },
+        {
+          "code": "NGO",
+          "city": "Nagoya",
+          "country": "Japan"
+        },
+        {
+          "code": "TPE",
+          "city": "Taipei",
+          "country": "Taiwan"
+        },
+        {
+          "code": "HKG",
+          "city": "Hong Kong",
+          "country": "Hong Kong"
+        },
+        {
+          "code": "SIN",
+          "city": "Singapore",
+          "country": "Singapore"
+        },
+        {
+          "code": "SGN",
+          "city": "Ho Chi Minh City",
+          "country": "Vietnam"
+        },
+        {
+          "code": "KUL",
+          "city": "Kuala Lumpur",
+          "country": "Malaysia"
+        },
+        {
+          "code": "CNX",
+          "city": "Chiang Mai",
+          "country": "Thailand"
+        },
+        {
+          "code": "HKT",
+          "city": "Phuket",
+          "country": "Thailand"
+        },
+        {
+          "code": "MNL",
+          "city": "Manila",
+          "country": "Philippines"
+        },
+        {
+          "code": "CGK",
+          "city": "Jakarta",
+          "country": "Indonesia"
+        },
+        {
+          "code": "DEL",
+          "city": "New Delhi",
+          "country": "India"
+        },
+        {
+          "code": "BOM",
+          "city": "Mumbai",
+          "country": "India"
+        },
+        {
+          "code": "BLR",
+          "city": "Bengaluru",
+          "country": "India"
+        },
+        {
+          "code": "HYD",
+          "city": "Hyderabad",
+          "country": "India"
+        },
+        {
+          "code": "COK",
+          "city": "Kochi",
+          "country": "India"
+        },
+        {
+          "code": "JAI",
+          "city": "Jaipur",
+          "country": "India"
+        },
+        {
+          "code": "CDG",
+          "city": "Paris",
+          "country": "France"
+        },
+        {
+          "code": "LYS",
+          "city": "Lyon",
+          "country": "France"
+        },
+        {
+          "code": "NCE",
+          "city": "Nice",
+          "country": "France"
+        },
+        {
+          "code": "BCN",
+          "city": "Barcelona",
+          "country": "Spain"
+        },
+        {
+          "code": "AGP",
+          "city": "Málaga",
+          "country": "Spain"
+        },
+        {
+          "code": "ALC",
+          "city": "Alicante",
+          "country": "Spain"
+        },
+        {
+          "code": "BLQ",
+          "city": "Bologna",
+          "country": "Italy"
+        },
+        {
+          "code": "NAP",
+          "city": "Naples",
+          "country": "Italy"
+        },
+        {
+          "code": "FLR",
+          "city": "Florence",
+          "country": "Italy"
+        },
+        {
+          "code": "VCE",
+          "city": "Venice",
+          "country": "Italy"
+        },
+        {
+          "code": "MXP",
+          "city": "Milan",
+          "country": "Italy"
+        },
+        {
+          "code": "ATH",
+          "city": "Athens",
+          "country": "Greece"
+        },
+        {
+          "code": "ADB",
+          "city": "Izmir",
+          "country": "Turkey"
+        },
+        {
+          "code": "AYT",
+          "city": "Antalya",
+          "country": "Turkey"
+        },
+        {
+          "code": "ESB",
+          "city": "Ankara",
+          "country": "Turkey"
+        },
+        {
+          "code": "VIE",
+          "city": "Vienna",
+          "country": "Austria"
+        },
+        {
+          "code": "MUC",
+          "city": "Munich",
+          "country": "Germany"
+        },
+        {
+          "code": "BER",
+          "city": "Berlin",
+          "country": "Germany"
+        },
+        {
+          "code": "HAM",
+          "city": "Hamburg",
+          "country": "Germany"
+        },
+        {
+          "code": "CGN",
+          "city": "Cologne",
+          "country": "Germany"
+        },
+        {
+          "code": "STR",
+          "city": "Stuttgart",
+          "country": "Germany"
+        },
+        {
+          "code": "AMS",
+          "city": "Amsterdam",
+          "country": "Netherlands"
+        },
+        {
+          "code": "BRU",
+          "city": "Brussels",
+          "country": "Belgium"
+        },
+        {
+          "code": "CPH",
+          "city": "Copenhagen",
+          "country": "Denmark"
+        },
+        {
+          "code": "ARN",
+          "city": "Stockholm",
+          "country": "Sweden"
+        },
+        {
+          "code": "HEL",
+          "city": "Helsinki",
+          "country": "Finland"
+        },
+        {
+          "code": "OSL",
+          "city": "Oslo",
+          "country": "Norway"
+        },
+        {
+          "code": "WAW",
+          "city": "Warsaw",
+          "country": "Poland"
+        },
+        {
+          "code": "LIM",
+          "city": "Lima",
+          "country": "Peru"
+        },
+        {
+          "code": "EZE",
+          "city": "Buenos Aires",
+          "country": "Argentina"
+        },
+        {
+          "code": "GRU",
+          "city": "São Paulo",
+          "country": "Brazil"
+        },
+        {
+          "code": "GIG",
+          "city": "Rio de Janeiro",
+          "country": "Brazil"
+        },
+        {
+          "code": "SCL",
+          "city": "Santiago",
+          "country": "Chile"
+        },
+        {
+          "code": "GDL",
+          "city": "Guadalajara",
+          "country": "Mexico"
+        },
+        {
+          "code": "MTY",
+          "city": "Monterrey",
+          "country": "Mexico"
+        },
+        {
+          "code": "MID",
+          "city": "Mérida",
+          "country": "Mexico"
+        },
+        {
+          "code": "PBC",
+          "city": "Puebla",
+          "country": "Mexico"
+        },
+        {
+          "code": "BJX",
+          "city": "Guanajuato",
+          "country": "Mexico"
+        },
+        {
+          "code": "QRO",
+          "city": "Querétaro",
+          "country": "Mexico"
+        },
+        {
+          "code": "PTY",
+          "city": "Panama City",
+          "country": "Panama"
+        },
+        {
+          "code": "SJO",
+          "city": "San José",
+          "country": "Costa Rica"
+        },
+        {
+          "code": "CAI",
+          "city": "Cairo",
+          "country": "Egypt"
+        },
+        {
+          "code": "CPT",
+          "city": "Cape Town",
+          "country": "South Africa"
+        },
+        {
+          "code": "JNB",
+          "city": "Johannesburg",
+          "country": "South Africa"
+        },
+        {
+          "code": "DXB",
+          "city": "Dubai",
+          "country": "UAE"
+        },
+        {
+          "code": "AUH",
+          "city": "Abu Dhabi",
+          "country": "UAE"
+        },
+        {
+          "code": "DOH",
+          "city": "Doha",
+          "country": "Qatar"
+        },
+        {
+          "code": "TLV",
+          "city": "Tel Aviv",
+          "country": "Israel"
+        },
+        {
+          "code": "BEY",
+          "city": "Beirut",
+          "country": "Lebanon"
+        },
+        {
+          "code": "SYD",
+          "city": "Sydney",
+          "country": "Australia"
+        },
+        {
+          "code": "MEL",
+          "city": "Melbourne",
+          "country": "Australia"
+        },
+        {
+          "code": "BNE",
+          "city": "Brisbane",
+          "country": "Australia"
+        },
+        {
+          "code": "ADL",
+          "city": "Adelaide",
+          "country": "Australia"
+        },
+        {
+          "code": "AKL",
+          "city": "Auckland",
+          "country": "New Zealand"
+        },
+        {
+          "code": "WLG",
+          "city": "Wellington",
+          "country": "New Zealand"
+        },
+        {
+          "code": "PVG",
+          "city": "Shanghai",
+          "country": "China"
+        },
+        {
+          "code": "PEK",
+          "city": "Beijing",
+          "country": "China"
+        },
+        {
+          "code": "CTU",
+          "city": "Chengdu",
+          "country": "China"
+        },
+        {
+          "code": "CAN",
+          "city": "Guangzhou",
+          "country": "China"
+        },
+        {
+          "code": "SZX",
+          "city": "Shenzhen",
+          "country": "China"
+        }
       ]
     },
     "quick_yeet": {
@@ -31,12 +859,421 @@
       "tagline": "Low-PTO, 3–5 day hops you can pull off on a whim.",
       "trip_days": 4,
       "destinations": [
-        { "code": "SJU", "city": "San Juan", "country": "Puerto Rico", "seed_usd": 290 },
-        { "code": "YUL", "city": "Montreal", "country": "Canada", "seed_usd": 360 },
-        { "code": "CUN", "city": "Cancún", "country": "Mexico", "seed_usd": 310 },
-        { "code": "MSY", "city": "New Orleans", "country": "USA", "seed_usd": 210 },
-        { "code": "SJD", "city": "Cabo San Lucas", "country": "Mexico", "seed_usd": 410 },
-        { "code": "YYC", "city": "Banff / Calgary", "country": "Canada", "seed_usd": 440 }
+        {
+          "code": "SJU",
+          "city": "San Juan",
+          "country": "Puerto Rico"
+        },
+        {
+          "code": "YUL",
+          "city": "Montreal",
+          "country": "Canada"
+        },
+        {
+          "code": "CUN",
+          "city": "Cancún",
+          "country": "Mexico"
+        },
+        {
+          "code": "MSY",
+          "city": "New Orleans",
+          "country": "USA"
+        },
+        {
+          "code": "SJD",
+          "city": "Cabo San Lucas",
+          "country": "Mexico"
+        },
+        {
+          "code": "YYC",
+          "city": "Banff / Calgary",
+          "country": "Canada"
+        },
+        {
+          "code": "YYZ",
+          "city": "Toronto",
+          "country": "Canada"
+        },
+        {
+          "code": "YVR",
+          "city": "Vancouver",
+          "country": "Canada"
+        },
+        {
+          "code": "YQB",
+          "city": "Quebec City",
+          "country": "Canada"
+        },
+        {
+          "code": "YHZ",
+          "city": "Halifax",
+          "country": "Canada"
+        },
+        {
+          "code": "YOW",
+          "city": "Ottawa",
+          "country": "Canada"
+        },
+        {
+          "code": "YEG",
+          "city": "Edmonton",
+          "country": "Canada"
+        },
+        {
+          "code": "YWG",
+          "city": "Winnipeg",
+          "country": "Canada"
+        },
+        {
+          "code": "YYJ",
+          "city": "Victoria",
+          "country": "Canada"
+        },
+        {
+          "code": "BOS",
+          "city": "Boston",
+          "country": "USA"
+        },
+        {
+          "code": "JFK",
+          "city": "New York",
+          "country": "USA"
+        },
+        {
+          "code": "DCA",
+          "city": "Washington, D.C.",
+          "country": "USA"
+        },
+        {
+          "code": "PHL",
+          "city": "Philadelphia",
+          "country": "USA"
+        },
+        {
+          "code": "ORD",
+          "city": "Chicago",
+          "country": "USA"
+        },
+        {
+          "code": "MIA",
+          "city": "Miami",
+          "country": "USA"
+        },
+        {
+          "code": "EYW",
+          "city": "Key West",
+          "country": "USA"
+        },
+        {
+          "code": "TPA",
+          "city": "Tampa",
+          "country": "USA"
+        },
+        {
+          "code": "MCO",
+          "city": "Orlando",
+          "country": "USA"
+        },
+        {
+          "code": "CHS",
+          "city": "Charleston",
+          "country": "USA"
+        },
+        {
+          "code": "SAV",
+          "city": "Savannah",
+          "country": "USA"
+        },
+        {
+          "code": "BNA",
+          "city": "Nashville",
+          "country": "USA"
+        },
+        {
+          "code": "AUS",
+          "city": "Austin",
+          "country": "USA"
+        },
+        {
+          "code": "SAT",
+          "city": "San Antonio",
+          "country": "USA"
+        },
+        {
+          "code": "DFW",
+          "city": "Dallas",
+          "country": "USA"
+        },
+        {
+          "code": "IAH",
+          "city": "Houston",
+          "country": "USA"
+        },
+        {
+          "code": "DEN",
+          "city": "Denver",
+          "country": "USA"
+        },
+        {
+          "code": "PHX",
+          "city": "Phoenix",
+          "country": "USA"
+        },
+        {
+          "code": "TUS",
+          "city": "Tucson",
+          "country": "USA"
+        },
+        {
+          "code": "ABQ",
+          "city": "Albuquerque",
+          "country": "USA"
+        },
+        {
+          "code": "SAF",
+          "city": "Santa Fe",
+          "country": "USA"
+        },
+        {
+          "code": "LAS",
+          "city": "Las Vegas",
+          "country": "USA"
+        },
+        {
+          "code": "SAN",
+          "city": "San Diego",
+          "country": "USA"
+        },
+        {
+          "code": "LAX",
+          "city": "Los Angeles",
+          "country": "USA"
+        },
+        {
+          "code": "SBA",
+          "city": "Santa Barbara",
+          "country": "USA"
+        },
+        {
+          "code": "PSP",
+          "city": "Palm Springs",
+          "country": "USA"
+        },
+        {
+          "code": "SFO",
+          "city": "San Francisco",
+          "country": "USA"
+        },
+        {
+          "code": "SMF",
+          "city": "Sacramento",
+          "country": "USA"
+        },
+        {
+          "code": "PDX",
+          "city": "Portland",
+          "country": "USA"
+        },
+        {
+          "code": "SEA",
+          "city": "Seattle",
+          "country": "USA"
+        },
+        {
+          "code": "MSP",
+          "city": "Minneapolis",
+          "country": "USA"
+        },
+        {
+          "code": "DTW",
+          "city": "Detroit",
+          "country": "USA"
+        },
+        {
+          "code": "CLE",
+          "city": "Cleveland",
+          "country": "USA"
+        },
+        {
+          "code": "CMH",
+          "city": "Columbus",
+          "country": "USA"
+        },
+        {
+          "code": "CVG",
+          "city": "Cincinnati",
+          "country": "USA"
+        },
+        {
+          "code": "PIT",
+          "city": "Pittsburgh",
+          "country": "USA"
+        },
+        {
+          "code": "IND",
+          "city": "Indianapolis",
+          "country": "USA"
+        },
+        {
+          "code": "MKE",
+          "city": "Milwaukee",
+          "country": "USA"
+        },
+        {
+          "code": "STL",
+          "city": "St. Louis",
+          "country": "USA"
+        },
+        {
+          "code": "MCI",
+          "city": "Kansas City",
+          "country": "USA"
+        },
+        {
+          "code": "OMA",
+          "city": "Omaha",
+          "country": "USA"
+        },
+        {
+          "code": "RDU",
+          "city": "Raleigh-Durham",
+          "country": "USA"
+        },
+        {
+          "code": "CLT",
+          "city": "Charlotte",
+          "country": "USA"
+        },
+        {
+          "code": "AVL",
+          "city": "Asheville",
+          "country": "USA"
+        },
+        {
+          "code": "RIC",
+          "city": "Richmond",
+          "country": "USA"
+        },
+        {
+          "code": "ORF",
+          "city": "Norfolk",
+          "country": "USA"
+        },
+        {
+          "code": "PWM",
+          "city": "Portland, ME",
+          "country": "USA"
+        },
+        {
+          "code": "BTV",
+          "city": "Burlington",
+          "country": "USA"
+        },
+        {
+          "code": "BUF",
+          "city": "Buffalo",
+          "country": "USA"
+        },
+        {
+          "code": "MEM",
+          "city": "Memphis",
+          "country": "USA"
+        },
+        {
+          "code": "SDF",
+          "city": "Louisville",
+          "country": "USA"
+        },
+        {
+          "code": "BHM",
+          "city": "Birmingham, AL",
+          "country": "USA"
+        },
+        {
+          "code": "JAX",
+          "city": "Jacksonville",
+          "country": "USA"
+        },
+        {
+          "code": "SRQ",
+          "city": "Sarasota",
+          "country": "USA"
+        },
+        {
+          "code": "RSW",
+          "city": "Fort Myers",
+          "country": "USA"
+        },
+        {
+          "code": "NAS",
+          "city": "Nassau",
+          "country": "Bahamas"
+        },
+        {
+          "code": "BDA",
+          "city": "Bermuda",
+          "country": "Bermuda"
+        },
+        {
+          "code": "GCM",
+          "city": "Grand Cayman",
+          "country": "Cayman Islands"
+        },
+        {
+          "code": "PUJ",
+          "city": "Punta Cana",
+          "country": "Dominican Republic"
+        },
+        {
+          "code": "SDQ",
+          "city": "Santo Domingo",
+          "country": "Dominican Republic"
+        },
+        {
+          "code": "PVR",
+          "city": "Puerto Vallarta",
+          "country": "Mexico"
+        },
+        {
+          "code": "CZM",
+          "city": "Cozumel",
+          "country": "Mexico"
+        },
+        {
+          "code": "BZE",
+          "city": "Belize City",
+          "country": "Belize"
+        },
+        {
+          "code": "RTB",
+          "city": "Roatán",
+          "country": "Honduras"
+        },
+        {
+          "code": "STT",
+          "city": "St. Thomas",
+          "country": "USVI"
+        },
+        {
+          "code": "STX",
+          "city": "St. Croix",
+          "country": "USVI"
+        },
+        {
+          "code": "PLS",
+          "city": "Turks & Caicos",
+          "country": "Turks & Caicos"
+        },
+        {
+          "code": "SXM",
+          "city": "St. Maarten",
+          "country": "St. Maarten"
+        },
+        {
+          "code": "KIN",
+          "city": "Kingston",
+          "country": "Jamaica"
+        }
       ]
     },
     "beach_yeet": {
@@ -44,12 +1281,421 @@
       "tagline": "Warm coasts & islands—hunting shoulder-season price cliffs.",
       "trip_days": 6,
       "destinations": [
-        { "code": "LIR", "city": "Guanacaste", "country": "Costa Rica", "seed_usd": 420 },
-        { "code": "AUA", "city": "Aruba", "country": "Aruba", "seed_usd": 440 },
-        { "code": "PMI", "city": "Mallorca", "country": "Spain", "seed_usd": 740 },
-        { "code": "MBJ", "city": "Montego Bay", "country": "Jamaica", "seed_usd": 360 },
-        { "code": "HER", "city": "Crete", "country": "Greece", "seed_usd": 860 },
-        { "code": "DPS", "city": "Bali", "country": "Indonesia", "seed_usd": 1180 }
+        {
+          "code": "LIR",
+          "city": "Guanacaste",
+          "country": "Costa Rica"
+        },
+        {
+          "code": "AUA",
+          "city": "Aruba",
+          "country": "Aruba"
+        },
+        {
+          "code": "PMI",
+          "city": "Mallorca",
+          "country": "Spain"
+        },
+        {
+          "code": "MBJ",
+          "city": "Montego Bay",
+          "country": "Jamaica"
+        },
+        {
+          "code": "HER",
+          "city": "Crete",
+          "country": "Greece"
+        },
+        {
+          "code": "DPS",
+          "city": "Bali",
+          "country": "Indonesia"
+        },
+        {
+          "code": "CUR",
+          "city": "Curaçao",
+          "country": "Curaçao"
+        },
+        {
+          "code": "BON",
+          "city": "Bonaire",
+          "country": "Bonaire"
+        },
+        {
+          "code": "BGI",
+          "city": "Barbados",
+          "country": "Barbados"
+        },
+        {
+          "code": "UVF",
+          "city": "St. Lucia",
+          "country": "St. Lucia"
+        },
+        {
+          "code": "ANU",
+          "city": "Antigua",
+          "country": "Antigua & Barbuda"
+        },
+        {
+          "code": "GND",
+          "city": "Grenada",
+          "country": "Grenada"
+        },
+        {
+          "code": "SKB",
+          "city": "St. Kitts",
+          "country": "St. Kitts & Nevis"
+        },
+        {
+          "code": "SVD",
+          "city": "St. Vincent",
+          "country": "St. Vincent & the Grenadines"
+        },
+        {
+          "code": "DOM",
+          "city": "Dominica",
+          "country": "Dominica"
+        },
+        {
+          "code": "PTP",
+          "city": "Guadeloupe",
+          "country": "Guadeloupe"
+        },
+        {
+          "code": "FDF",
+          "city": "Martinique",
+          "country": "Martinique"
+        },
+        {
+          "code": "POS",
+          "city": "Trinidad",
+          "country": "Trinidad & Tobago"
+        },
+        {
+          "code": "TAB",
+          "city": "Tobago",
+          "country": "Trinidad & Tobago"
+        },
+        {
+          "code": "POP",
+          "city": "Puerto Plata",
+          "country": "Dominican Republic"
+        },
+        {
+          "code": "LRM",
+          "city": "La Romana",
+          "country": "Dominican Republic"
+        },
+        {
+          "code": "GGT",
+          "city": "Exuma",
+          "country": "Bahamas"
+        },
+        {
+          "code": "FPO",
+          "city": "Freeport",
+          "country": "Bahamas"
+        },
+        {
+          "code": "ELH",
+          "city": "Eleuthera",
+          "country": "Bahamas"
+        },
+        {
+          "code": "HUX",
+          "city": "Huatulco",
+          "country": "Mexico"
+        },
+        {
+          "code": "ZIH",
+          "city": "Ixtapa-Zihuatanejo",
+          "country": "Mexico"
+        },
+        {
+          "code": "MZT",
+          "city": "Mazatlán",
+          "country": "Mexico"
+        },
+        {
+          "code": "LAP",
+          "city": "La Paz, Mexico",
+          "country": "Mexico"
+        },
+        {
+          "code": "LTO",
+          "city": "Loreto",
+          "country": "Mexico"
+        },
+        {
+          "code": "ACA",
+          "city": "Acapulco",
+          "country": "Mexico"
+        },
+        {
+          "code": "TQO",
+          "city": "Tulum",
+          "country": "Mexico"
+        },
+        {
+          "code": "HNL",
+          "city": "Honolulu",
+          "country": "USA"
+        },
+        {
+          "code": "OGG",
+          "city": "Maui",
+          "country": "USA"
+        },
+        {
+          "code": "KOA",
+          "city": "Kona",
+          "country": "USA"
+        },
+        {
+          "code": "LIH",
+          "city": "Kauai",
+          "country": "USA"
+        },
+        {
+          "code": "PPT",
+          "city": "Tahiti",
+          "country": "French Polynesia"
+        },
+        {
+          "code": "NAN",
+          "city": "Fiji",
+          "country": "Fiji"
+        },
+        {
+          "code": "RAR",
+          "city": "Rarotonga",
+          "country": "Cook Islands"
+        },
+        {
+          "code": "APW",
+          "city": "Samoa",
+          "country": "Samoa"
+        },
+        {
+          "code": "GUM",
+          "city": "Guam",
+          "country": "Guam"
+        },
+        {
+          "code": "SPN",
+          "city": "Saipan",
+          "country": "Northern Mariana Islands"
+        },
+        {
+          "code": "IBZ",
+          "city": "Ibiza",
+          "country": "Spain"
+        },
+        {
+          "code": "MAH",
+          "city": "Menorca",
+          "country": "Spain"
+        },
+        {
+          "code": "TFS",
+          "city": "Tenerife",
+          "country": "Spain"
+        },
+        {
+          "code": "LPA",
+          "city": "Gran Canaria",
+          "country": "Spain"
+        },
+        {
+          "code": "ACE",
+          "city": "Lanzarote",
+          "country": "Spain"
+        },
+        {
+          "code": "FUE",
+          "city": "Fuerteventura",
+          "country": "Spain"
+        },
+        {
+          "code": "FAO",
+          "city": "Faro / Algarve",
+          "country": "Portugal"
+        },
+        {
+          "code": "OLB",
+          "city": "Sardinia",
+          "country": "Italy"
+        },
+        {
+          "code": "CAG",
+          "city": "Cagliari",
+          "country": "Italy"
+        },
+        {
+          "code": "AJA",
+          "city": "Corsica",
+          "country": "France"
+        },
+        {
+          "code": "BIA",
+          "city": "Bastia",
+          "country": "France"
+        },
+        {
+          "code": "JTR",
+          "city": "Santorini",
+          "country": "Greece"
+        },
+        {
+          "code": "JMK",
+          "city": "Mykonos",
+          "country": "Greece"
+        },
+        {
+          "code": "RHO",
+          "city": "Rhodes",
+          "country": "Greece"
+        },
+        {
+          "code": "CFU",
+          "city": "Corfu",
+          "country": "Greece"
+        },
+        {
+          "code": "ZTH",
+          "city": "Zakynthos",
+          "country": "Greece"
+        },
+        {
+          "code": "CHQ",
+          "city": "Chania",
+          "country": "Greece"
+        },
+        {
+          "code": "KGS",
+          "city": "Kos",
+          "country": "Greece"
+        },
+        {
+          "code": "SPU",
+          "city": "Split",
+          "country": "Croatia"
+        },
+        {
+          "code": "DBV",
+          "city": "Dubrovnik",
+          "country": "Croatia"
+        },
+        {
+          "code": "ZAD",
+          "city": "Zadar",
+          "country": "Croatia"
+        },
+        {
+          "code": "PUY",
+          "city": "Pula",
+          "country": "Croatia"
+        },
+        {
+          "code": "TIV",
+          "city": "Tivat / Kotor",
+          "country": "Montenegro"
+        },
+        {
+          "code": "PFO",
+          "city": "Paphos",
+          "country": "Cyprus"
+        },
+        {
+          "code": "DLM",
+          "city": "Dalaman",
+          "country": "Turkey"
+        },
+        {
+          "code": "BJV",
+          "city": "Bodrum",
+          "country": "Turkey"
+        },
+        {
+          "code": "HRG",
+          "city": "Hurghada",
+          "country": "Egypt"
+        },
+        {
+          "code": "SSH",
+          "city": "Sharm El Sheikh",
+          "country": "Egypt"
+        },
+        {
+          "code": "MLE",
+          "city": "Maldives",
+          "country": "Maldives"
+        },
+        {
+          "code": "SEZ",
+          "city": "Seychelles",
+          "country": "Seychelles"
+        },
+        {
+          "code": "ZNZ",
+          "city": "Zanzibar",
+          "country": "Tanzania"
+        },
+        {
+          "code": "MBA",
+          "city": "Mombasa",
+          "country": "Kenya"
+        },
+        {
+          "code": "SID",
+          "city": "Sal / Cape Verde",
+          "country": "Cape Verde"
+        },
+        {
+          "code": "USM",
+          "city": "Koh Samui",
+          "country": "Thailand"
+        },
+        {
+          "code": "KBV",
+          "city": "Krabi",
+          "country": "Thailand"
+        },
+        {
+          "code": "LGK",
+          "city": "Langkawi",
+          "country": "Malaysia"
+        },
+        {
+          "code": "PQC",
+          "city": "Phu Quoc",
+          "country": "Vietnam"
+        },
+        {
+          "code": "CXR",
+          "city": "Nha Trang",
+          "country": "Vietnam"
+        },
+        {
+          "code": "MPH",
+          "city": "Boracay",
+          "country": "Philippines"
+        },
+        {
+          "code": "PPS",
+          "city": "Palawan",
+          "country": "Philippines"
+        },
+        {
+          "code": "LOP",
+          "city": "Lombok",
+          "country": "Indonesia"
+        },
+        {
+          "code": "CNS",
+          "city": "Cairns",
+          "country": "Australia"
+        }
       ]
     },
     "peak_yeet": {
@@ -57,12 +1703,421 @@
       "tagline": "Fjords, Alps, volcanoes, big drama—expensive routes where a 20% dip is a green light.",
       "trip_days": 7,
       "destinations": [
-        { "code": "ZRH", "city": "Zurich / Alps", "country": "Switzerland", "seed_usd": 820 },
-        { "code": "BGO", "city": "Bergen / Fjords", "country": "Norway", "seed_usd": 840 },
-        { "code": "ANC", "city": "Anchorage", "country": "USA", "seed_usd": 560 },
-        { "code": "SLC", "city": "Salt Lake City", "country": "USA", "seed_usd": 320 },
-        { "code": "TOS", "city": "Tromsø", "country": "Norway", "seed_usd": 920 },
-        { "code": "ZQN", "city": "Queenstown", "country": "New Zealand", "seed_usd": 1350 }
+        {
+          "code": "ZRH",
+          "city": "Zurich / Alps",
+          "country": "Switzerland"
+        },
+        {
+          "code": "BGO",
+          "city": "Bergen / Fjords",
+          "country": "Norway"
+        },
+        {
+          "code": "ANC",
+          "city": "Anchorage",
+          "country": "USA"
+        },
+        {
+          "code": "SLC",
+          "city": "Salt Lake City",
+          "country": "USA"
+        },
+        {
+          "code": "TOS",
+          "city": "Tromsø",
+          "country": "Norway"
+        },
+        {
+          "code": "ZQN",
+          "city": "Queenstown",
+          "country": "New Zealand"
+        },
+        {
+          "code": "GVA",
+          "city": "Geneva",
+          "country": "Switzerland"
+        },
+        {
+          "code": "INN",
+          "city": "Innsbruck",
+          "country": "Austria"
+        },
+        {
+          "code": "KLU",
+          "city": "Klagenfurt",
+          "country": "Austria"
+        },
+        {
+          "code": "AES",
+          "city": "Ålesund",
+          "country": "Norway"
+        },
+        {
+          "code": "BOO",
+          "city": "Bodø / Lofoten",
+          "country": "Norway"
+        },
+        {
+          "code": "EVE",
+          "city": "Harstad / Narvik",
+          "country": "Norway"
+        },
+        {
+          "code": "SVG",
+          "city": "Stavanger",
+          "country": "Norway"
+        },
+        {
+          "code": "LYR",
+          "city": "Svalbard",
+          "country": "Norway"
+        },
+        {
+          "code": "KRN",
+          "city": "Kiruna",
+          "country": "Sweden"
+        },
+        {
+          "code": "OSD",
+          "city": "Åre / Östersund",
+          "country": "Sweden"
+        },
+        {
+          "code": "IVL",
+          "city": "Ivalo / Lapland",
+          "country": "Finland"
+        },
+        {
+          "code": "KTT",
+          "city": "Kittilä",
+          "country": "Finland"
+        },
+        {
+          "code": "AEY",
+          "city": "Akureyri",
+          "country": "Iceland"
+        },
+        {
+          "code": "INV",
+          "city": "Inverness / Highlands",
+          "country": "UK"
+        },
+        {
+          "code": "ABZ",
+          "city": "Aberdeen",
+          "country": "UK"
+        },
+        {
+          "code": "GNB",
+          "city": "Grenoble",
+          "country": "France"
+        },
+        {
+          "code": "CMF",
+          "city": "Chambéry",
+          "country": "France"
+        },
+        {
+          "code": "BZO",
+          "city": "Bolzano / Dolomites",
+          "country": "Italy"
+        },
+        {
+          "code": "BGY",
+          "city": "Bergamo / Alps",
+          "country": "Italy"
+        },
+        {
+          "code": "CHC",
+          "city": "Christchurch",
+          "country": "New Zealand"
+        },
+        {
+          "code": "DUD",
+          "city": "Dunedin",
+          "country": "New Zealand"
+        },
+        {
+          "code": "HBA",
+          "city": "Hobart / Tasmania",
+          "country": "Australia"
+        },
+        {
+          "code": "LST",
+          "city": "Launceston",
+          "country": "Australia"
+        },
+        {
+          "code": "ASP",
+          "city": "Alice Springs / Uluru",
+          "country": "Australia"
+        },
+        {
+          "code": "DRW",
+          "city": "Darwin",
+          "country": "Australia"
+        },
+        {
+          "code": "CUZ",
+          "city": "Cusco / Machu Picchu",
+          "country": "Peru"
+        },
+        {
+          "code": "AQP",
+          "city": "Arequipa",
+          "country": "Peru"
+        },
+        {
+          "code": "JUL",
+          "city": "Lake Titicaca",
+          "country": "Peru"
+        },
+        {
+          "code": "PUQ",
+          "city": "Punta Arenas / Patagonia",
+          "country": "Chile"
+        },
+        {
+          "code": "PMC",
+          "city": "Puerto Montt",
+          "country": "Chile"
+        },
+        {
+          "code": "CJC",
+          "city": "Atacama / Calama",
+          "country": "Chile"
+        },
+        {
+          "code": "IPC",
+          "city": "Easter Island",
+          "country": "Chile"
+        },
+        {
+          "code": "BRC",
+          "city": "Bariloche",
+          "country": "Argentina"
+        },
+        {
+          "code": "FTE",
+          "city": "El Calafate",
+          "country": "Argentina"
+        },
+        {
+          "code": "USH",
+          "city": "Ushuaia",
+          "country": "Argentina"
+        },
+        {
+          "code": "SLA",
+          "city": "Salta",
+          "country": "Argentina"
+        },
+        {
+          "code": "IGR",
+          "city": "Iguazú Falls",
+          "country": "Argentina"
+        },
+        {
+          "code": "GPS",
+          "city": "Galápagos",
+          "country": "Ecuador"
+        },
+        {
+          "code": "CBB",
+          "city": "Cochabamba",
+          "country": "Bolivia"
+        },
+        {
+          "code": "VVI",
+          "city": "Santa Cruz",
+          "country": "Bolivia"
+        },
+        {
+          "code": "JAC",
+          "city": "Jackson Hole",
+          "country": "USA"
+        },
+        {
+          "code": "BZN",
+          "city": "Bozeman",
+          "country": "USA"
+        },
+        {
+          "code": "FCA",
+          "city": "Glacier / Kalispell",
+          "country": "USA"
+        },
+        {
+          "code": "MSO",
+          "city": "Missoula",
+          "country": "USA"
+        },
+        {
+          "code": "ASE",
+          "city": "Aspen",
+          "country": "USA"
+        },
+        {
+          "code": "EGE",
+          "city": "Vail / Eagle",
+          "country": "USA"
+        },
+        {
+          "code": "HDN",
+          "city": "Steamboat Springs",
+          "country": "USA"
+        },
+        {
+          "code": "MTJ",
+          "city": "Telluride / Montrose",
+          "country": "USA"
+        },
+        {
+          "code": "DRO",
+          "city": "Durango",
+          "country": "USA"
+        },
+        {
+          "code": "SUN",
+          "city": "Sun Valley",
+          "country": "USA"
+        },
+        {
+          "code": "RNO",
+          "city": "Reno / Tahoe",
+          "country": "USA"
+        },
+        {
+          "code": "MMH",
+          "city": "Mammoth Lakes",
+          "country": "USA"
+        },
+        {
+          "code": "SGU",
+          "city": "St. George / Zion",
+          "country": "USA"
+        },
+        {
+          "code": "FLG",
+          "city": "Flagstaff / Grand Canyon",
+          "country": "USA"
+        },
+        {
+          "code": "RAP",
+          "city": "Rapid City / Black Hills",
+          "country": "USA"
+        },
+        {
+          "code": "FAI",
+          "city": "Fairbanks",
+          "country": "USA"
+        },
+        {
+          "code": "JNU",
+          "city": "Juneau",
+          "country": "USA"
+        },
+        {
+          "code": "KTN",
+          "city": "Ketchikan",
+          "country": "USA"
+        },
+        {
+          "code": "SIT",
+          "city": "Sitka",
+          "country": "USA"
+        },
+        {
+          "code": "GEG",
+          "city": "Spokane",
+          "country": "USA"
+        },
+        {
+          "code": "RDM",
+          "city": "Bend / Redmond",
+          "country": "USA"
+        },
+        {
+          "code": "EUG",
+          "city": "Eugene",
+          "country": "USA"
+        },
+        {
+          "code": "YLW",
+          "city": "Kelowna / Okanagan",
+          "country": "Canada"
+        },
+        {
+          "code": "YKA",
+          "city": "Kamloops",
+          "country": "Canada"
+        },
+        {
+          "code": "YXY",
+          "city": "Whitehorse / Yukon",
+          "country": "Canada"
+        },
+        {
+          "code": "YZF",
+          "city": "Yellowknife",
+          "country": "Canada"
+        },
+        {
+          "code": "YYT",
+          "city": "St. John's",
+          "country": "Canada"
+        },
+        {
+          "code": "YDF",
+          "city": "Deer Lake / Gros Morne",
+          "country": "Canada"
+        },
+        {
+          "code": "KMQ",
+          "city": "Kanazawa",
+          "country": "Japan"
+        },
+        {
+          "code": "AOJ",
+          "city": "Aomori",
+          "country": "Japan"
+        },
+        {
+          "code": "KOJ",
+          "city": "Kagoshima",
+          "country": "Japan"
+        },
+        {
+          "code": "KMJ",
+          "city": "Kumamoto",
+          "country": "Japan"
+        },
+        {
+          "code": "TAK",
+          "city": "Takamatsu",
+          "country": "Japan"
+        },
+        {
+          "code": "IXL",
+          "city": "Leh / Ladakh",
+          "country": "India"
+        },
+        {
+          "code": "SXR",
+          "city": "Srinagar / Kashmir",
+          "country": "India"
+        },
+        {
+          "code": "PBH",
+          "city": "Paro / Bhutan",
+          "country": "Bhutan"
+        },
+        {
+          "code": "KMG",
+          "city": "Kunming",
+          "country": "China"
+        }
       ]
     },
     "cheap_seat": {
@@ -70,12 +2125,421 @@
       "tagline": "Cutthroat budget gateways where absurdly cheap international round-trips happen.",
       "trip_days": 6,
       "destinations": [
-        { "code": "DUB", "city": "Dublin", "country": "Ireland", "seed_usd": 580 },
-        { "code": "MAD", "city": "Madrid", "country": "Spain", "seed_usd": 640 },
-        { "code": "LHR", "city": "London", "country": "UK", "seed_usd": 660 },
-        { "code": "BOG", "city": "Bogotá", "country": "Colombia", "seed_usd": 390 },
-        { "code": "SAL", "city": "San Salvador", "country": "El Salvador", "seed_usd": 320 },
-        { "code": "BKK", "city": "Bangkok", "country": "Thailand", "seed_usd": 1020 }
+        {
+          "code": "DUB",
+          "city": "Dublin",
+          "country": "Ireland"
+        },
+        {
+          "code": "MAD",
+          "city": "Madrid",
+          "country": "Spain"
+        },
+        {
+          "code": "LHR",
+          "city": "London",
+          "country": "UK"
+        },
+        {
+          "code": "BOG",
+          "city": "Bogotá",
+          "country": "Colombia"
+        },
+        {
+          "code": "SAL",
+          "city": "San Salvador",
+          "country": "El Salvador"
+        },
+        {
+          "code": "BKK",
+          "city": "Bangkok",
+          "country": "Thailand"
+        },
+        {
+          "code": "LGW",
+          "city": "London Gatwick",
+          "country": "UK"
+        },
+        {
+          "code": "STN",
+          "city": "London Stansted",
+          "country": "UK"
+        },
+        {
+          "code": "LTN",
+          "city": "London Luton",
+          "country": "UK"
+        },
+        {
+          "code": "ORY",
+          "city": "Paris Orly",
+          "country": "France"
+        },
+        {
+          "code": "BVA",
+          "city": "Paris Beauvais",
+          "country": "France"
+        },
+        {
+          "code": "FRA",
+          "city": "Frankfurt",
+          "country": "Germany"
+        },
+        {
+          "code": "DUS",
+          "city": "Düsseldorf",
+          "country": "Germany"
+        },
+        {
+          "code": "HAJ",
+          "city": "Hannover",
+          "country": "Germany"
+        },
+        {
+          "code": "NUE",
+          "city": "Nuremberg",
+          "country": "Germany"
+        },
+        {
+          "code": "LEJ",
+          "city": "Leipzig",
+          "country": "Germany"
+        },
+        {
+          "code": "DRS",
+          "city": "Dresden",
+          "country": "Germany"
+        },
+        {
+          "code": "DTM",
+          "city": "Dortmund",
+          "country": "Germany"
+        },
+        {
+          "code": "EIN",
+          "city": "Eindhoven",
+          "country": "Netherlands"
+        },
+        {
+          "code": "RTM",
+          "city": "Rotterdam",
+          "country": "Netherlands"
+        },
+        {
+          "code": "CRL",
+          "city": "Brussels Charleroi",
+          "country": "Belgium"
+        },
+        {
+          "code": "BLL",
+          "city": "Billund",
+          "country": "Denmark"
+        },
+        {
+          "code": "MMX",
+          "city": "Malmö",
+          "country": "Sweden"
+        },
+        {
+          "code": "TMP",
+          "city": "Tampere",
+          "country": "Finland"
+        },
+        {
+          "code": "TKU",
+          "city": "Turku",
+          "country": "Finland"
+        },
+        {
+          "code": "KTW",
+          "city": "Katowice",
+          "country": "Poland"
+        },
+        {
+          "code": "POZ",
+          "city": "Poznań",
+          "country": "Poland"
+        },
+        {
+          "code": "WMI",
+          "city": "Warsaw Modlin",
+          "country": "Poland"
+        },
+        {
+          "code": "CIA",
+          "city": "Rome Ciampino",
+          "country": "Italy"
+        },
+        {
+          "code": "PSA",
+          "city": "Pisa",
+          "country": "Italy"
+        },
+        {
+          "code": "TSF",
+          "city": "Treviso",
+          "country": "Italy"
+        },
+        {
+          "code": "LIN",
+          "city": "Milan Linate",
+          "country": "Italy"
+        },
+        {
+          "code": "GRO",
+          "city": "Girona",
+          "country": "Spain"
+        },
+        {
+          "code": "REU",
+          "city": "Reus",
+          "country": "Spain"
+        },
+        {
+          "code": "VGO",
+          "city": "Vigo",
+          "country": "Spain"
+        },
+        {
+          "code": "OVD",
+          "city": "Asturias",
+          "country": "Spain"
+        },
+        {
+          "code": "SDR",
+          "city": "Santander",
+          "country": "Spain"
+        },
+        {
+          "code": "ZAZ",
+          "city": "Zaragoza",
+          "country": "Spain"
+        },
+        {
+          "code": "XRY",
+          "city": "Jerez",
+          "country": "Spain"
+        },
+        {
+          "code": "LEI",
+          "city": "Almería",
+          "country": "Spain"
+        },
+        {
+          "code": "LPL",
+          "city": "Liverpool",
+          "country": "UK"
+        },
+        {
+          "code": "NCL",
+          "city": "Newcastle",
+          "country": "UK"
+        },
+        {
+          "code": "LBA",
+          "city": "Leeds",
+          "country": "UK"
+        },
+        {
+          "code": "EMA",
+          "city": "East Midlands",
+          "country": "UK"
+        },
+        {
+          "code": "CWL",
+          "city": "Cardiff",
+          "country": "UK"
+        },
+        {
+          "code": "SOU",
+          "city": "Southampton",
+          "country": "UK"
+        },
+        {
+          "code": "EXT",
+          "city": "Exeter",
+          "country": "UK"
+        },
+        {
+          "code": "SAW",
+          "city": "Istanbul Sabiha",
+          "country": "Turkey"
+        },
+        {
+          "code": "RUH",
+          "city": "Riyadh",
+          "country": "Saudi Arabia"
+        },
+        {
+          "code": "JED",
+          "city": "Jeddah",
+          "country": "Saudi Arabia"
+        },
+        {
+          "code": "BAH",
+          "city": "Bahrain",
+          "country": "Bahrain"
+        },
+        {
+          "code": "KWI",
+          "city": "Kuwait City",
+          "country": "Kuwait"
+        },
+        {
+          "code": "SHJ",
+          "city": "Sharjah",
+          "country": "UAE"
+        },
+        {
+          "code": "DMK",
+          "city": "Bangkok Don Mueang",
+          "country": "Thailand"
+        },
+        {
+          "code": "CRK",
+          "city": "Clark / Manila",
+          "country": "Philippines"
+        },
+        {
+          "code": "SUB",
+          "city": "Surabaya",
+          "country": "Indonesia"
+        },
+        {
+          "code": "KNO",
+          "city": "Medan",
+          "country": "Indonesia"
+        },
+        {
+          "code": "BKI",
+          "city": "Kota Kinabalu",
+          "country": "Malaysia"
+        },
+        {
+          "code": "MAA",
+          "city": "Chennai",
+          "country": "India"
+        },
+        {
+          "code": "CCU",
+          "city": "Kolkata",
+          "country": "India"
+        },
+        {
+          "code": "AMD",
+          "city": "Ahmedabad",
+          "country": "India"
+        },
+        {
+          "code": "GOI",
+          "city": "Goa",
+          "country": "India"
+        },
+        {
+          "code": "PNQ",
+          "city": "Pune",
+          "country": "India"
+        },
+        {
+          "code": "DAC",
+          "city": "Dhaka",
+          "country": "Bangladesh"
+        },
+        {
+          "code": "KHI",
+          "city": "Karachi",
+          "country": "Pakistan"
+        },
+        {
+          "code": "LHE",
+          "city": "Lahore",
+          "country": "Pakistan"
+        },
+        {
+          "code": "ISB",
+          "city": "Islamabad",
+          "country": "Pakistan"
+        },
+        {
+          "code": "GMP",
+          "city": "Seoul Gimpo",
+          "country": "South Korea"
+        },
+        {
+          "code": "RMQ",
+          "city": "Taichung",
+          "country": "Taiwan"
+        },
+        {
+          "code": "CKG",
+          "city": "Chongqing",
+          "country": "China"
+        },
+        {
+          "code": "WUH",
+          "city": "Wuhan",
+          "country": "China"
+        },
+        {
+          "code": "NKG",
+          "city": "Nanjing",
+          "country": "China"
+        },
+        {
+          "code": "XMN",
+          "city": "Xiamen",
+          "country": "China"
+        },
+        {
+          "code": "TAO",
+          "city": "Qingdao",
+          "country": "China"
+        },
+        {
+          "code": "TSN",
+          "city": "Tianjin",
+          "country": "China"
+        },
+        {
+          "code": "DLC",
+          "city": "Dalian",
+          "country": "China"
+        },
+        {
+          "code": "SHE",
+          "city": "Shenyang",
+          "country": "China"
+        },
+        {
+          "code": "CSX",
+          "city": "Changsha",
+          "country": "China"
+        },
+        {
+          "code": "VCP",
+          "city": "Campinas",
+          "country": "Brazil"
+        },
+        {
+          "code": "CNF",
+          "city": "Belo Horizonte",
+          "country": "Brazil"
+        },
+        {
+          "code": "POA",
+          "city": "Porto Alegre",
+          "country": "Brazil"
+        },
+        {
+          "code": "CWB",
+          "city": "Curitiba",
+          "country": "Brazil"
+        },
+        {
+          "code": "BSB",
+          "city": "Brasília",
+          "country": "Brazil"
+        }
       ]
     }
   }

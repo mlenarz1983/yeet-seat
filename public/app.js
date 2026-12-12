@@ -141,6 +141,7 @@ function renderSparkline(points, highlightIdx = null, label = "") {
 function verdictPill(deal) {
   if (deal.tier === "certified") return `<span class="verdict-pill verdict-certified">CERTIFIED YEET</span>`;
   if (deal.tier === "solid") return `<span class="verdict-pill verdict-solid">SOLID YEET</span>`;
+  if (deal.tier === "early") return `<span class="verdict-pill verdict-early">EARLY SIGNAL</span>`;
   return `<span class="verdict-pill verdict-meh">ON THE RADAR</span>`;
 }
 
@@ -152,6 +153,10 @@ function renderDealCard(deal, index, allowSealed) {
   const low = Math.min(deal.price, Math.round((deal.baseline || deal.price) * 0.5));
   const posPct = Math.max(6, Math.min(94, ((deal.price - low) / (high - low || 1)) * 100));
   const savings = deal.savings_usd ?? Math.max(0, (deal.baseline || 0) - deal.price);
+  const confHtml = deal.confidence_label
+    ? `<div class="conf-badge mono">${deal.confidence_label}</div>`
+    : "";
+  const daysSuffix = deal.trip_days ? ` · ${deal.trip_days}d` : "";
 
   const imgHtml = deal.photo_url
     ? `<img src="${deal.photo_url}" alt="${deal.city}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display='none'" />`
@@ -171,7 +176,7 @@ function renderDealCard(deal, index, allowSealed) {
           <div class="seal-overlay">
             <div class="mono" style="font-size:0.72rem; letter-spacing:0.12em; opacity:0.9;">${deal.basket_label.toUpperCase()}</div>
             <div class="seal-price">$${deal.price}</div>
-            <div class="seal-pct">${deal.pct_off > 0 ? `${deal.pct_off}% BELOW NORMAL` : "LIVE FARE"}</div>
+            <div class="seal-pct">${deal.pct_off > 0 ? `${deal.pct_off}% BELOW TYPICAL` : "LIVE FARE"}</div>
             <div class="seal-cta mono">Tap to unseal</div>
           </div>
         </div>
@@ -199,7 +204,7 @@ function renderDealCard(deal, index, allowSealed) {
       <div class="dest-head">
         <div>
           <div class="dest-city">${deal.city}</div>
-          <div class="dest-sub">${deal.country} · ${formatDateRange(deal.depart_date, deal.return_date)} · ${deal.stops_label || "Up to 1 stop"}</div>
+          <div class="dest-sub">${deal.country} · ${formatDateRange(deal.depart_date, deal.return_date)}${daysSuffix} · ${deal.stops_label || "Up to 1 stop"}</div>
         </div>
         <div class="fare-col">
           <div class="fare-amt">$${deal.price}</div>
@@ -208,6 +213,7 @@ function renderDealCard(deal, index, allowSealed) {
       </div>
 
       <div class="range-box">
+        ${confHtml}
         <div class="range-labels mono">
           <span>Today $${deal.price}</span>
           <span>Typical $${deal.baseline}</span>
@@ -395,14 +401,15 @@ function renderGoalsTab() {
   list.innerHTML = goals
     .map((g) => {
       const monthsStr = g.months?.length ? g.months.map((m) => MONTHS[m - 1]).join(", ") : "Anytime";
+      const durStr = g.trip_days ? ` · DURATION: ${g.trip_days} days` : "";
       const airports = g.resolved_destinations?.length
         ? g.resolved_destinations.map((d) => `${d.city} (${d.code})`).join(" · ")
-        : "Pending next scan (Gemini will match 5 airports automatically)";
+        : "Pending next collector cycle (Gemini will match 5 airports & duration automatically)";
       return `
         <div class="goal-item">
           <div>
             <div class="goal-prompt">“${g.prompt}”</div>
-            <div class="goal-meta mono">MONTHS: ${monthsStr}</div>
+            <div class="goal-meta mono">MONTHS: ${monthsStr}${durStr}</div>
             <div class="goal-meta">Tracking: ${airports}</div>
           </div>
           <button class="btn-outline" data-del-goal="${g.id}">Remove</button>
