@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-Yeet Seat v3 — Decoupled Trickle Collector + Seasonality-Free Dual-Baseline Curator.
+Yeet Seat v4 — Hybrid Travelpayouts Discovery Collector + GitHub Actions Goals Collector.
 
 Architecture:
-- 500-city master catalog (baskets.json) with 150 active rotating cities (25/basket, rotating monthly)
-  + 100% of user "My Goals" pinned daily in the priority lane.
-- 1 to ~10 month horizon (days 30..305, respecting fli's 305-day cap and 61-day max per single HTTP call).
-- Multi-user-ready Firestore schema keyed by (origin, dest, filter_sig):
-    - routes/{ROUTE_KEY}: latest per-month curves & best dates (cache)
-    - history/{ROUTE_KEY}: append-only month-bucketed daily history (months["YYYY-MM"])
-    - meta/collector_state: adaptive HTTP 429 circuit breaker & telemetry
-- Zero seed_usd guesses, zero padding:
-    - Established month (>= 5 scans): dual baseline (month history median + live month median)
-    - Early signal (< 5 scans): extreme within-month dip (>= 25% below that month's live median)
+- Discovery (all 500 curated themed cities active daily):
+    Travelpayouts / Aviasales Data API (`v3/prices_for_dates`) inside Firebase Cloud Function
+    `yeet_seat_collector` (runs every 6h, max_instances=1, zero scraping, 12-month horizon).
+- Pinned My Goals (e.g. 21-day Finland/Estonia sauna tour):
+    Dedicated daily GitHub Actions workflow using `fli` (~10 requests/day strictly for Goals),
+    writing directly to the same Firestore `routes/` + `history/` collections.
+- Global Settings:
+    Excludes Ultra-Low-Cost carriers (G4 Allegiant, F9 Frontier, NK Spirit) by default when
+    no specific airlines are selected; filters strictly when airlines are selected.
+- Seasonality-Free Dual-Baseline Scoring (zero seed_usd, zero padding):
+    - Established month (>= 5 daily scans): beats month history median (>= 15% off) AND <= live month median.
+    - Early signal (< 5 daily scans): >= 5 distinct dates in that month AND >= 20% below that month's live median.
 """
 
 from __future__ import annotations
@@ -30,37 +32,80 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
-from fli.models import (
-    Airline,
-    Airport,
-    DateSearchFilters,
-    FlightSegment,
-    MaxStops,
-    PassengerInfo,
-    SeatType,
-    TripType,
-)
-from fli.search import SearchDates
-
 ROOT_DIR = Path(__file__).resolve().parent
 BASKETS_PATH = ROOT_DIR / "baskets.json"
-LOCAL_CACHE_DIR = ROOT_DIR / "scanner" / "local_cache"
-LOCAL_PHOTO_CACHE_PATH = LOCAL_CACHE_DIR / "photos.json"
 SAMPLE_DEALS_PATH = ROOT_DIR / "public" / "sample-deals.json"
 
-OPINIONATED_AIRLINES = ["AF", "AS", "AA", "BA", "DL", "B6", "KL", "LH", "WN", "UA", "VS", "G4", "F9", "NK"]
+BUDGET_AIRLINES = {"G4", "F9", "NK"}
 
-STOPS_MAP = {
-    "nonstop": MaxStops.NON_STOP,
-    "one_stop": MaxStops.ONE_STOP_OR_FEWER,
-    "any": MaxStops.ANY,
+AIRLINE_NAMES = {
+    "AF": "Air France",
+    "AS": "Alaska",
+    "AA": "American",
+    "BA": "British Airways",
+    "DL": "Delta",
+    "B6": "JetBlue",
+    "KL": "KLM",
+    "LH": "Lufthansa",
+    "WN": "Southwest",
+    "UA": "United",
+    "VS": "Virgin Atlantic",
+    "G4": "Allegiant",
+    "F9": "Frontier",
+    "NK": "Spirit",
+    "IB": "Iberia",
+    "TP": "TAP Portugal",
+    "SK": "SAS",
+    "AY": "Finnair",
+    "LX": "SWISS",
+    "OS": "Austrian",
+    "AZ": "ITA Airways",
+    "TK": "Turkish",
+    "QR": "Qatar",
+    "EK": "Emirates",
+    "EY": "Etihad",
+    "SQ": "Singapore",
+    "NH": "ANA",
+    "JL": "Japan Airlines",
+    "KE": "Korean Air",
+    "AC": "Air Canada",
+    "AM": "Aeromexico",
+    "AV": "Avianca",
+    "CM": "Copa",
+    "LA": "LATAM",
+    "FI": "Icelandair",
+    "EI": "Aer Lingus",
+    "WS": "WestJet",
+    "PD": "Porter",
 }
 
-# Option 2: 150 active cities at a time (25 per basket x 6 baskets), rotating ~36 fresh cities/month
-ACTIVE_PER_BASKET = 25
-ROTATE_PER_BASKET_MONTHLY = 6
+# Travelpayouts often returns metro city codes for multi-airport cities
+CITY_TO_AIRPORT = {
+    "TYO": "NRT",
+    "LON": "LHR",
+    "PAR": "CDG",
+    "ROM": "FCO",
+    "NYC": "JFK",
+    "CHI": "ORD",
+    "MIL": "MXP",
+    "STO": "ARN",
+    "BJS": "PEK",
+    "SEL": "ICN",
+    "SAO": "GRU",
+    "RIO": "GIG",
+    "BUE": "EZE",
+    "WAS": "DCA",
+    "YTO": "YYZ",
+    "YMQ": "YUL",
+    "OSA": "KIX",
+    "SPK": "CTS",
+    "BUH": "OTP",
+    "CAS": "CMN",
+    "DTT": "DTW",
+    "BHZ": "CNF",
+    "TCI": "TFS",
+}
 
-# fli SearchDates hard limits: 61 days per single HTTP request, 305 days max future horizon
 MAX_WINDOW_DAYS = 60
 MIN_LEAD_DAYS = 30
 MAX_FUTURE_DAYS = 304
@@ -80,7 +125,6 @@ PHOTO_TITLE_OVERRIDES = {
 }
 
 BAD_IMAGE_TOKENS = (".svg", ".tif", ".tiff", "flag_of", "coat_of_arms", "emblem_of", "locator_map", "location_map")
-
 MONTH_ABBR = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 
@@ -89,10 +133,26 @@ def load_baskets() -> dict[str, Any]:
         return json.load(f)["baskets"]
 
 
+def build_catalog_index(baskets: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    idx: dict[str, dict[str, Any]] = {}
+    for bkey, bmeta in baskets.items():
+        for d in bmeta.get("destinations") or []:
+            code = d["code"].upper()
+            idx[code] = {
+                "code": code,
+                "city": d["city"],
+                "country": d["country"],
+                "basket": bkey,
+                "basket_label": bmeta["label"],
+                "trip_days": int(bmeta.get("trip_days") or 6),
+            }
+    return idx
+
+
 def build_filter_sig(max_stops: str = "one_stop", airlines: list[str] | None = None) -> str:
     stops = (max_stops or "one_stop").strip().lower()
     clean_air = sorted({a.strip().upper() for a in (airlines or []) if a and a.strip()})
-    air_part = "-".join(clean_air) if clean_air else "ANY"
+    air_part = "-".join(clean_air) if clean_air else "NOBUDGET"
     return f"{stops}_{air_part}"
 
 
@@ -110,6 +170,13 @@ def build_google_flights_url(origin: str, dest: str, dep_date: str, ret_date: st
     )
 
 
+def format_airline_name(code: str) -> str:
+    c = (code or "").strip().upper()
+    if not c:
+        return ""
+    return AIRLINE_NAMES.get(c, c)
+
+
 def _is_usable_photo_url(url: str) -> bool:
     if not url:
         return False
@@ -119,7 +186,7 @@ def _is_usable_photo_url(url: str) -> bool:
 
 def _fetch_wiki_summary_image(title: str) -> str:
     url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title.replace(' ', '_'))}"
-    req = urllib.request.Request(url, headers={"User-Agent": "YeetSeat/3.0 (travel-deals-pwa)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "YeetSeat/4.0 (travel-deals-pwa)"})
     with urllib.request.urlopen(req, timeout=6) as resp:
         data = json.loads(resp.read().decode("utf-8"))
         orig = (data.get("originalimage") or {}).get("source") or ""
@@ -159,7 +226,7 @@ def fetch_wikipedia_photo(city: str, country: str, photo_cache: dict[str, str]) 
     try:
         q = urllib.parse.quote(f"{clean_city} {country}".strip())
         search_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={q}&srlimit=3&format=json"
-        req = urllib.request.Request(search_url, headers={"User-Agent": "YeetSeat/3.0 (travel-deals-pwa)"})
+        req = urllib.request.Request(search_url, headers={"User-Agent": "YeetSeat/4.0 (travel-deals-pwa)"})
         with urllib.request.urlopen(req, timeout=6) as resp:
             sdata = json.loads(resp.read().decode("utf-8"))
             for hit in (sdata.get("query") or {}).get("search", []):
@@ -189,6 +256,7 @@ def resolve_goal_destinations(goal: dict[str, Any]) -> tuple[list[dict[str, Any]
         return existing, existing_days or 6
 
     try:
+        from fli.models import Airport
         from google import genai
 
         client = genai.Client(api_key=api_key)
@@ -218,13 +286,7 @@ def resolve_goal_destinations(goal: dict[str, Any]) -> tuple[list[dict[str, Any]
             code = str(it.get("code", "")).strip().upper()
             if len(code) == 3 and code not in seen and hasattr(Airport, code):
                 seen.add(code)
-                cleaned.append(
-                    {
-                        "code": code,
-                        "city": str(it.get("city", code)),
-                        "country": str(it.get("country", "")),
-                    }
-                )
+                cleaned.append({"code": code, "city": str(it.get("city", code)), "country": str(it.get("country", ""))})
             if len(cleaned) == 5:
                 break
         return (cleaned or existing), trip_days
@@ -233,39 +295,291 @@ def resolve_goal_destinations(goal: dict[str, Any]) -> tuple[list[dict[str, Any]
         return existing, existing_days or 6
 
 
-def get_horizon_windows(trip_days: int, today: date | None = None) -> list[tuple[str, date, date]]:
-    """Return 5 single-request (<=61d) windows covering 1 month to ~10 months out (days 30..304)."""
-    today = today or date.today()
-    max_dep = today + timedelta(days=MAX_FUTURE_DAYS - max(trip_days, 1))
-    specs = [
-        ("W0", 30, 90),
-        ("W1", 91, 151),
-        ("W2", 152, 212),
-        ("W3", 213, 273),
-        ("W4", 245, 304),
-    ]
-    windows: list[tuple[str, date, date]] = []
-    for wid, s_off, e_off in specs:
-        s = today + timedelta(days=s_off)
-        e = min(today + timedelta(days=e_off), max_dep)
-        if e - s >= timedelta(days=10):
-            if (e - s).days > MAX_WINDOW_DAYS:
-                e = s + timedelta(days=MAX_WINDOW_DAYS)
-            windows.append((wid, s, e))
-    return windows
+def _passes_filters(transfers: int, ret_transfers: int, airline: str, max_stops: str, selected_airlines: list[str]) -> bool:
+    if max_stops == "nonstop" and (transfers > 0 or ret_transfers > 0):
+        return False
+    if max_stops == "one_stop" and (transfers > 1 or ret_transfers > 1):
+        return False
+    air = (airline or "").strip().upper()
+    if selected_airlines:
+        allowed = {a.strip().upper() for a in selected_airlines}
+        if air and air not in allowed:
+            return False
+    else:
+        # Exclude Ultra-Low-Cost ("For the Brave") by default unless explicitly checked
+        if air in BUDGET_AIRLINES:
+            return False
+    return True
+
+
+def run_travelpayouts_collector(db: Any, baskets: dict[str, Any]) -> dict[str, Any]:
+    """
+    Fast, zero-scraping Travelpayouts Data API collector (runs inside Firebase Cloud Functions every 6h):
+    - Sweeps all 11 upcoming months (1 to ~12 months out) for each unique (hub, filter_sig)
+    - Matches against all 500 curated themed cities (mapping metro city codes like TYO/LON/PAR/ROM)
+    - Respects max_stops and airline preferences (excluding G4/F9/NK by default)
+    - Appends month-bucketed daily observations to history/{ROUTE_KEY} and updates routes/{ROUTE_KEY}
+    """
+    token = os.environ.get("TRAVELPAYOUTS_API_TOKEN", "").strip()
+    if not token:
+        print("[Travelpayouts] TRAVELPAYOUTS_API_TOKEN not set; aborting.")
+        return {"status": "missing_token", "routes_updated": 0}
+
+    now = datetime.now(timezone.utc)
+    now_iso = now.isoformat()
+    today = date.today()
+    today_str = today.isoformat()
+    min_dep_str = (today + timedelta(days=MIN_LEAD_DAYS)).isoformat()
+    catalog = build_catalog_index(baskets)
+
+    user_docs = list(db.collection("users").stream())
+    if not user_docs:
+        users_list = [(None, {"hub": "ATL", "max_stops": "one_stop", "airlines": [], "goals": []})]
+    else:
+        users_list = [(u.reference, u.to_dict() or {}) for u in user_docs]
+
+    # Resolve any unresolved Goals via Gemini
+    for uref, udata in users_list:
+        goals = udata.get("goals") or []
+        changed = False
+        for g in goals[:5]:
+            if not g.get("resolved_destinations") or not g.get("trip_days"):
+                resolved, t_days = resolve_goal_destinations(g)
+                if resolved:
+                    g["resolved_destinations"] = resolved
+                    g["trip_days"] = t_days
+                    changed = True
+        if changed and uref is not None:
+            uref.update({"goals": goals})
+
+    hub_filters: dict[tuple[str, str], tuple[str, list[str]]] = {}
+    for _, udata in users_list:
+        hub = (udata.get("hub") or "ATL").strip().upper()
+        max_stops = udata.get("max_stops") or "one_stop"
+        airlines = udata.get("airlines") or []
+        fsig = build_filter_sig(max_stops, airlines)
+        hub_filters[(hub, fsig)] = (max_stops, airlines)
+
+    # Preload cached photos from routes/ so we only hit Wikipedia once per city
+    photo_cache: dict[str, str] = {}
+    for rdoc in db.collection("routes").stream():
+        rd = rdoc.to_dict() or {}
+        if rd.get("photo_url") and rd.get("city"):
+            photo_cache[f"{rd['city']}|{rd.get('country', '')}"] = rd["photo_url"]
+
+    total_routes_updated = 0
+    total_month_obs = 0
+    api_calls = 0
+
+    for (hub, fsig), (max_stops, airlines) in hub_filters.items():
+        # Sweep months +1..+11 from today (1 month to ~11.5 months out)
+        # bucketed[(dest_code, ym)][dep_date] = best_fare_dict
+        bucketed: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
+
+        for m_off in range(1, 12):
+            y = today.year + (today.month - 1 + m_off) // 12
+            m = ((today.month - 1 + m_off) % 12) + 1
+            ym_query = f"{y}-{m:02d}"
+            q = urllib.parse.urlencode(
+                {
+                    "origin": hub,
+                    "departure_at": ym_query,
+                    "currency": "usd",
+                    "market": "us",
+                    "one_way": "false",
+                    "sorting": "price",
+                    "limit": 1000,
+                    "token": token,
+                }
+            )
+            url = f"https://api.travelpayouts.com/aviasales/v3/prices_for_dates?{q}"
+            req = urllib.request.Request(url, headers={"X-Access-Token": token, "User-Agent": "YeetSeat/4.0"})
+            try:
+                with urllib.request.urlopen(req, timeout=15) as resp:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                api_calls += 1
+            except Exception as exc:
+                print(f"  [warn] Travelpayouts error ({hub} {ym_query}): {exc}", file=sys.stderr)
+                continue
+
+            for row in payload.get("data") or []:
+                price = row.get("price")
+                dep_raw = (row.get("departure_at") or "")[:10]
+                ret_raw = (row.get("return_at") or "")[:10]
+                if not price or price <= 0 or not dep_raw or not ret_raw or dep_raw < min_dep_str:
+                    continue
+
+                raw_airport = (row.get("destination_airport") or "").upper()
+                raw_city = (row.get("destination") or "").upper()
+                dest_code = (
+                    raw_airport
+                    if raw_airport in catalog
+                    else (
+                        raw_city
+                        if raw_city in catalog
+                        else CITY_TO_AIRPORT.get(raw_city, "")
+                    )
+                )
+                if not dest_code or dest_code == hub or dest_code not in catalog:
+                    continue
+
+                transfers = int(row.get("transfers") or 0)
+                ret_transfers = int(row.get("return_transfers") or 0)
+                airline = (row.get("airline") or "").upper()
+                if not _passes_filters(transfers, ret_transfers, airline, max_stops, airlines):
+                    continue
+
+                try:
+                    t_days = (date.fromisoformat(ret_raw) - date.fromisoformat(dep_raw)).days
+                except ValueError:
+                    continue
+                if t_days < 2 or t_days > 30:
+                    continue
+
+                ym = dep_raw[:7]
+                day_map = bucketed.setdefault((dest_code, ym), {})
+                existing_day = day_map.get(dep_raw)
+                if existing_day is None or int(price) < existing_day["price"]:
+                    day_map[dep_raw] = {
+                        "price": int(round(float(price))),
+                        "depart_date": dep_raw,
+                        "return_date": ret_raw,
+                        "trip_days": t_days,
+                        "airline": airline,
+                        "transfers": max(transfers, ret_transfers),
+                    }
+            time.sleep(0.25)
+
+        # Group by dest_code and persist to Firestore routes/ + append-only history/
+        by_dest: dict[str, dict[str, dict[str, dict[str, Any]]]] = {}
+        for (dest_code, ym), day_map in bucketed.items():
+            by_dest.setdefault(dest_code, {})[ym] = day_map
+
+        print(f"[Travelpayouts] {hub} ({fsig}): {api_calls} calls -> matched {len(by_dest)} catalog cities.")
+
+        cutoff_ym = (today + timedelta(days=20)).strftime("%Y-%m")
+        for dest_code, ym_dict in by_dest.items():
+            meta = catalog[dest_code]
+            rkey = build_route_key(hub, dest_code, fsig)
+            route_ref = db.collection("routes").document(rkey)
+            route_snap = route_ref.get()
+            route_doc = route_snap.to_dict() if route_snap.exists else {}
+            months_cache = route_doc.get("months") or {}
+
+            hist_ref = db.collection("history").document(rkey)
+            hist_snap = hist_ref.get()
+            hist_doc = hist_snap.to_dict() if hist_snap.exists else {}
+            hist_months = hist_doc.get("months") or {}
+
+            for ym, day_map in ym_dict.items():
+                sorted_days = sorted(day_map.values(), key=lambda x: x["depart_date"])
+                prices = [x["price"] for x in sorted_days]
+                best_idx, best = min(enumerate(sorted_days), key=lambda p: p[1]["price"])
+                sorted_p = sorted(prices)
+                p25 = sorted_p[max(0, int(len(sorted_p) * 0.25) - 1)]
+                stops_lbl = "Nonstop" if best["transfers"] == 0 else ("≤ 1 stop" if best["transfers"] == 1 else f"{best['transfers']} stops")
+
+                mobs = {
+                    "depart_month": ym,
+                    "min_price": best["price"],
+                    "month_median": round(statistics.median(prices)),
+                    "month_p25": p25,
+                    "month_high": max(prices),
+                    "distinct_dates": len(prices),
+                    "depart_date": best["depart_date"],
+                    "return_date": best["return_date"],
+                    "trip_days": best["trip_days"],
+                    "airline": best["airline"],
+                    "airline_name": format_airline_name(best["airline"]),
+                    "stops_label": stops_lbl,
+                    "calendar_prices": prices,
+                    "best_calendar_idx": best_idx,
+                    "google_flights_url": build_google_flights_url(hub, dest_code, best["depart_date"], best["return_date"]),
+                    "currency": "USD",
+                    "source": "travelpayouts",
+                    "scanned_at": now_iso,
+                }
+                months_cache[ym] = mobs
+
+                # Append-only rolling 90-day history per departure month YYYY-MM
+                m_entries = hist_months.get(ym) or []
+                new_obs = {
+                    "date": today_str,
+                    "min_price": best["price"],
+                    "month_median": mobs["month_median"],
+                    "month_p25": p25,
+                    "month_high": mobs["month_high"],
+                    "distinct_dates": len(prices),
+                }
+                if m_entries and m_entries[-1].get("date") == today_str:
+                    if best["price"] < m_entries[-1]["min_price"]:
+                        m_entries[-1] = new_obs
+                else:
+                    m_entries.append(new_obs)
+                hist_months[ym] = m_entries[-90:]
+                total_month_obs += 1
+
+            months_cache = {k: v for k, v in months_cache.items() if k >= cutoff_ym}
+            photo_url = route_doc.get("photo_url") or fetch_wikipedia_photo(meta["city"], meta["country"], photo_cache)
+
+            route_ref.set(
+                {
+                    "origin": hub,
+                    "destination": dest_code,
+                    "city": meta["city"],
+                    "country": meta["country"],
+                    "filter_sig": fsig,
+                    "trip_days": meta["trip_days"],
+                    "basket": meta["basket"],
+                    "basket_label": meta["basket_label"],
+                    "goal_id": None,
+                    "goal_prompt": "",
+                    "photo_url": photo_url,
+                    "months": months_cache,
+                    "source": "travelpayouts",
+                    "last_scanned_at": now_iso,
+                }
+            )
+            hist_ref.set(
+                {
+                    "origin": hub,
+                    "destination": dest_code,
+                    "filter_sig": fsig,
+                    "updated_at": now_iso,
+                    "months": hist_months,
+                }
+            )
+            total_routes_updated += 1
+
+    state_ref = db.collection("meta").document("collector_state")
+    prev_state = state_ref.get().to_dict() if state_ref.get().exists else {}
+    state_ref.set(
+        {
+            "source": "travelpayouts",
+            "last_run_at": now_iso,
+            "last_routes_updated": total_routes_updated,
+            "last_month_obs": total_month_obs,
+            "total_ok": int(prev_state.get("total_ok") or 0) + total_routes_updated,
+            "total_429": 0,
+            "consecutive_429s": 0,
+            "cooldown_until": None,
+        }
+    )
+    return {"status": "ok", "api_calls": api_calls, "routes_updated": total_routes_updated, "month_obs": total_month_obs}
 
 
 def get_goal_month_windows(months: list[int] | None, trip_days: int, today: date | None = None) -> list[tuple[str, date, date]]:
     """Group all upcoming target months within Google Flights' 305-day horizon into <=61d single-request windows."""
     today = today or date.today()
-    if not months:
-        return get_horizon_windows(trip_days, today)
-
     min_dep = today + timedelta(days=MIN_LEAD_DAYS)
     max_dep = today + timedelta(days=MAX_FUTURE_DAYS - max(trip_days, 1))
-    target_set = {int(m) for m in months if 1 <= int(m) <= 12}
+    target_set = {int(m) for m in (months or []) if 1 <= int(m) <= 12}
 
-    # Find all upcoming (year, month) spans overlapping [min_dep, max_dep]
+    if not target_set:
+        s = min_dep
+        e = min(s + timedelta(days=MAX_WINDOW_DAYS), max_dep)
+        return [("G_NEXT", s, e)]
+
     matching_months: list[tuple[int, int]] = []
     for offset in range(0, 12):
         y = today.year + (today.month - 1 + offset) // 12
@@ -279,16 +593,11 @@ def get_goal_month_windows(months: list[int] | None, trip_days: int, today: date
         if m_end >= min_dep and m_start <= max_dep:
             matching_months.append((y, m))
 
-    if not matching_months:
-        return get_horizon_windows(trip_days, today)
-
-    # Group pairs of consecutive months into <=61-day windows
     windows: list[tuple[str, date, date]] = []
     i = 0
     while i < len(matching_months):
         y1, m1 = matching_months[i]
         s = max(date(y1, m1, 1), min_dep)
-        # Check if next month is consecutive and fits inside 61 days
         y2, m2 = y1, m1
         if i + 1 < len(matching_months):
             ny, nm = matching_months[i + 1]
@@ -304,148 +613,197 @@ def get_goal_month_windows(months: list[int] | None, trip_days: int, today: date
             wid = f"G_{y1}{m1:02d}" if (y1, m1) == (y2, m2) else f"G_{y1}{m1:02d}_{m2:02d}"
             windows.append((wid, s, e))
         i += 1
-
-    return windows or get_horizon_windows(trip_days, today)
-
-
-def get_active_basket_destinations(baskets: dict[str, Any], today: date | None = None) -> list[dict[str, Any]]:
-    """Select 150 active destinations (25 per basket) rotating ~6 fresh cities/basket each month."""
-    today = today or date.today()
-    month_idx = today.year * 12 + today.month
-    active: list[dict[str, Any]] = []
-    for bkey, bmeta in baskets.items():
-        dests = bmeta.get("destinations") or []
-        if not dests:
-            continue
-        n = len(dests)
-        cap = min(ACTIVE_PER_BASKET, n)
-        offset = (month_idx * ROTATE_PER_BASKET_MONTHLY) % n
-        picked = [dests[(offset + i) % n] for i in range(cap)]
-        for d in picked:
-            active.append(
-                {
-                    "basket": bkey,
-                    "basket_label": bmeta["label"],
-                    "trip_days": bmeta["trip_days"],
-                    "code": d["code"],
-                    "city": d["city"],
-                    "country": d["country"],
-                }
-            )
-    return active
+    return windows
 
 
-def scan_single_window(
-    origin: str,
-    dest: str,
-    start: date,
-    end: date,
-    trip_days: int = 6,
-    max_stops_key: str = "one_stop",
-    airlines: list[str] | None = None,
-) -> dict[str, Any]:
-    """Query a single <=61-day Google Flights window and bucket daily prices by departure month (YYYY-MM)."""
-    try:
-        orig_enum = Airport[origin.upper()]
-        dest_enum = Airport[dest.upper()]
-    except KeyError:
-        return {"status": "invalid"}
+def run_goals_collector(db: Any) -> dict[str, Any]:
+    """
+    Lightweight GitHub Actions collector (runs once daily strictly for pinned My Goals via fli):
+    - Only ~5–15 requests/day total with polite 6–10s jitter
+    - Respects trip_days, multi-month windows, max_stops, and airline filters (excluding G4/F9/NK by default)
+    """
+    from fli.models import Airline, Airport, DateSearchFilters, FlightSegment, MaxStops, PassengerInfo, SeatType, TripType
+    from fli.search import SearchDates
 
-    if (end - start).days > MAX_WINDOW_DAYS:
-        end = start + timedelta(days=MAX_WINDOW_DAYS)
-
-    sample_ret = start + timedelta(days=trip_days)
-    stops_enum = STOPS_MAP.get(max_stops_key, MaxStops.ONE_STOP_OR_FEWER)
-
-    airline_enums = None
-    if airlines:
-        parsed = [Airline[a.strip().upper()] for a in airlines if hasattr(Airline, a.strip().upper())]
-        if parsed:
-            airline_enums = parsed
-
-    filters = DateSearchFilters(
-        trip_type=TripType.ROUND_TRIP,
-        passenger_info=PassengerInfo(adults=1),
-        flight_segments=[
-            FlightSegment(
-                departure_airport=[[orig_enum, 0]],
-                arrival_airport=[[dest_enum, 0]],
-                travel_date=start.isoformat(),
-            ),
-            FlightSegment(
-                departure_airport=[[dest_enum, 0]],
-                arrival_airport=[[orig_enum, 0]],
-                travel_date=sample_ret.isoformat(),
-            ),
-        ],
-        stops=stops_enum,
-        seat_type=SeatType.ECONOMY,
-        airlines=airline_enums,
-        from_date=start.isoformat(),
-        to_date=end.isoformat(),
-        duration=trip_days,
-    )
-
-    try:
-        results = SearchDates().search(filters)
-    except Exception as exc:
-        msg = str(exc)
-        print(f"  [warn] fli error for {origin}->{dest} ({start}..{end}): {msg}", file=sys.stderr)
-        if "429" in msg or "rate" in msg.lower():
-            return {"status": "rate_limited", "error": msg}
-        return {"status": "error", "error": msg}
-
-    valid = [r for r in (results or []) if getattr(r, "price", None) and r.price > 0]
-    if not valid:
-        return {"status": "empty"}
-
-    valid_sorted = sorted(valid, key=lambda r: r.date[0])
-
-    # Group daily prices by departure month YYYY-MM so seasonality is never conflated
-    by_month: dict[str, list[Any]] = {}
-    for r in valid_sorted:
-        ym = r.date[0].strftime("%Y-%m")
-        by_month.setdefault(ym, []).append(r)
-
-    months_data: dict[str, dict[str, Any]] = {}
-    for ym, rows in by_month.items():
-        if len(rows) < 5:
-            continue
-        prices = [round(float(r.price)) for r in rows]
-        best_idx, best_row = min(enumerate(rows), key=lambda pair: pair[1].price)
-        dep_str = best_row.date[0].strftime("%Y-%m-%d")
-        ret_str = best_row.date[1].strftime("%Y-%m-%d")
-        sorted_p = sorted(prices)
-        p25 = sorted_p[max(0, int(len(sorted_p) * 0.25) - 1)]
-        months_data[ym] = {
-            "depart_month": ym,
-            "min_price": round(float(best_row.price)),
-            "month_median": round(statistics.median(prices)),
-            "month_p25": p25,
-            "month_high": max(prices),
-            "depart_date": dep_str,
-            "return_date": ret_str,
-            "calendar_prices": prices,
-            "best_calendar_idx": best_idx,
-            "google_flights_url": build_google_flights_url(origin, dest, dep_str, ret_str),
-            "currency": getattr(best_row, "currency", "USD") or "USD",
-        }
-
-    if not months_data:
-        return {"status": "empty"}
-
-    return {
-        "status": "ok",
-        "stops_label": "Nonstop" if max_stops_key == "nonstop" else ("≤ 1 stop" if max_stops_key == "one_stop" else "Any stops"),
-        "months": months_data,
+    stops_map = {
+        "nonstop": MaxStops.NON_STOP,
+        "one_stop": MaxStops.ONE_STOP_OR_FEWER,
+        "any": MaxStops.ANY,
     }
+    now_iso = datetime.now(timezone.utc).isoformat()
+    today_str = date.today().isoformat()
+    cutoff_ym = (date.today() + timedelta(days=20)).strftime("%Y-%m")
+
+    photo_cache: dict[str, str] = {}
+    scanned_ok = 0
+    attempted = 0
+
+    for udoc in db.collection("users").stream():
+        u = udoc.to_dict() or {}
+        hub = (u.get("hub") or "ATL").strip().upper()
+        max_stops = u.get("max_stops") or "one_stop"
+        airlines = u.get("airlines") or []
+        fsig = build_filter_sig(max_stops, airlines)
+        goals = u.get("goals") or []
+
+        airline_enums = None
+        exclude_enums = None
+        if airlines:
+            parsed = [Airline[a.strip().upper()] for a in airlines if hasattr(Airline, a.strip().upper())]
+            if parsed:
+                airline_enums = parsed
+        else:
+            exclude_enums = [Airline[c] for c in BUDGET_AIRLINES if hasattr(Airline, c)]
+
+        for g in goals[:5]:
+            t_days = int(g.get("trip_days") or 6)
+            g_windows = get_goal_month_windows(g.get("months") or [], t_days)
+            for d in g.get("resolved_destinations") or []:
+                dest = d["code"].upper()
+                if dest == hub or not hasattr(Airport, hub) or not hasattr(Airport, dest):
+                    continue
+                rkey = build_route_key(hub, dest, fsig, trip_days=t_days, is_goal=True)
+                route_ref = db.collection("routes").document(rkey)
+                route_doc = route_ref.get().to_dict() or {}
+                months_cache = route_doc.get("months") or {}
+
+                hist_ref = db.collection("history").document(rkey)
+                hist_doc = hist_ref.get().to_dict() or {}
+                hist_months = hist_doc.get("months") or {}
+
+                for wid, s_dt, e_dt in g_windows:
+                    attempted += 1
+                    sample_ret = s_dt + timedelta(days=t_days)
+                    filters = DateSearchFilters(
+                        trip_type=TripType.ROUND_TRIP,
+                        passenger_info=PassengerInfo(adults=1),
+                        flight_segments=[
+                            FlightSegment(departure_airport=[[Airport[hub], 0]], arrival_airport=[[Airport[dest], 0]], travel_date=s_dt.isoformat()),
+                            FlightSegment(departure_airport=[[Airport[dest], 0]], arrival_airport=[[Airport[hub], 0]], travel_date=sample_ret.isoformat()),
+                        ],
+                        stops=stops_map.get(max_stops, MaxStops.ONE_STOP_OR_FEWER),
+                        seat_type=SeatType.ECONOMY,
+                        airlines=airline_enums,
+                        airlines_exclude=exclude_enums,
+                        from_date=s_dt.isoformat(),
+                        to_date=e_dt.isoformat(),
+                        duration=t_days,
+                    )
+                    try:
+                        results = SearchDates().search(filters)
+                    except Exception as exc:
+                        print(f"  [warn] Goal fli error {hub}->{dest} ({wid}): {exc}", file=sys.stderr)
+                        if "429" in str(exc):
+                            return {"attempted": attempted, "scanned_ok": scanned_ok, "rate_limited": True}
+                        time.sleep(random.uniform(6.0, 10.0))
+                        continue
+
+                    valid = [r for r in (results or []) if getattr(r, "price", None) and r.price > 0]
+                    if valid:
+                        valid.sort(key=lambda r: r.date[0])
+                        by_month: dict[str, list[Any]] = {}
+                        for r in valid:
+                            by_month.setdefault(r.date[0].strftime("%Y-%m"), []).append(r)
+
+                        stops_lbl = "Nonstop" if max_stops == "nonstop" else ("≤ 1 stop" if max_stops == "one_stop" else "Any stops")
+                        for ym, rows in by_month.items():
+                            if len(rows) < 5:
+                                continue
+                            prices = [round(float(r.price)) for r in rows]
+                            best_idx, best_row = min(enumerate(rows), key=lambda p: p[1].price)
+                            dep_str = best_row.date[0].strftime("%Y-%m-%d")
+                            ret_str = best_row.date[1].strftime("%Y-%m-%d")
+                            sorted_p = sorted(prices)
+                            p25 = sorted_p[max(0, int(len(sorted_p) * 0.25) - 1)]
+                            mobs = {
+                                "depart_month": ym,
+                                "min_price": round(float(best_row.price)),
+                                "month_median": round(statistics.median(prices)),
+                                "month_p25": p25,
+                                "month_high": max(prices),
+                                "distinct_dates": len(prices),
+                                "depart_date": dep_str,
+                                "return_date": ret_str,
+                                "trip_days": t_days,
+                                "airline": "",
+                                "airline_name": "",
+                                "stops_label": stops_lbl,
+                                "calendar_prices": prices,
+                                "best_calendar_idx": best_idx,
+                                "google_flights_url": build_google_flights_url(hub, dest, dep_str, ret_str),
+                                "currency": "USD",
+                                "source": "fli_goals",
+                                "scanned_at": now_iso,
+                            }
+                            months_cache[ym] = mobs
+
+                            m_entries = hist_months.get(ym) or []
+                            new_obs = {
+                                "date": today_str,
+                                "min_price": mobs["min_price"],
+                                "month_median": mobs["month_median"],
+                                "month_p25": p25,
+                                "month_high": mobs["month_high"],
+                                "distinct_dates": len(prices),
+                            }
+                            if m_entries and m_entries[-1].get("date") == today_str:
+                                if mobs["min_price"] < m_entries[-1]["min_price"]:
+                                    m_entries[-1] = new_obs
+                            else:
+                                m_entries.append(new_obs)
+                            hist_months[ym] = m_entries[-90:]
+
+                        scanned_ok += 1
+                        print(f"  [Goal OK] {hub}->{dest} ({d['city']}) [{wid}] {t_days}d: {len(by_month)} months")
+                    else:
+                        print(f"  [Goal empty] {hub}->{dest} ({d['city']}) [{wid}] {t_days}d")
+
+                    time.sleep(random.uniform(6.0, 10.0))
+
+                if months_cache:
+                    months_cache = {k: v for k, v in months_cache.items() if k >= cutoff_ym}
+                    photo_url = route_doc.get("photo_url") or fetch_wikipedia_photo(d["city"], d["country"], photo_cache)
+                    route_ref.set(
+                        {
+                            "origin": hub,
+                            "destination": dest,
+                            "city": d["city"],
+                            "country": d["country"],
+                            "filter_sig": fsig,
+                            "trip_days": t_days,
+                            "basket": "goal",
+                            "basket_label": f"Goal · {(g.get('prompt') or '')[:28]}",
+                            "goal_id": g.get("id"),
+                            "goal_prompt": g.get("prompt") or "",
+                            "photo_url": photo_url,
+                            "months": months_cache,
+                            "source": "fli_goals",
+                            "last_scanned_at": now_iso,
+                        }
+                    )
+                    hist_ref.set(
+                        {
+                            "origin": hub,
+                            "destination": dest,
+                            "filter_sig": fsig,
+                            "trip_days": t_days,
+                            "updated_at": now_iso,
+                            "months": hist_months,
+                        }
+                    )
+
+    db.collection("meta").document("goals_collector_state").set(
+        {"last_run_at": now_iso, "attempted": attempted, "scanned_ok": scanned_ok}
+    )
+    return {"attempted": attempted, "scanned_ok": scanned_ok, "rate_limited": False}
 
 
 def score_month_deal(month_obs: dict[str, Any], month_history: list[dict[str, Any]]) -> dict[str, Any]:
-    """Seasonality-free dual-baseline scoring using ONLY real collected data (zero seed_usd)."""
+    """Seasonality-free dual-baseline scoring using ONLY real collected data (zero seed_usd, zero padding)."""
     price = int(month_obs["min_price"])
     window_median = int(month_obs["month_median"])
     window_high = max(int(month_obs.get("month_high") or window_median), price + 50)
+    distinct_dates = int(month_obs.get("distinct_dates") or len(month_obs.get("calendar_prices") or []))
     ym = month_obs.get("depart_month", "")
     m_num = int(ym.split("-")[1]) if "-" in ym else 0
     m_name = MONTH_ABBR[m_num] if 1 <= m_num <= 12 else ym
@@ -459,7 +817,6 @@ def score_month_deal(month_obs: dict[str, Any], month_history: list[dict[str, An
         history_pct_off = round(((history_median - price) / history_median) * 100) if history_median > 0 else 0
         hist_low = min(history_prices)
         is_all_time_low = price <= hist_low
-        # Dual-baseline check: must beat month history AND not be above live month median
         if price <= window_median and (history_pct_off >= 25 or (is_all_time_low and history_pct_off >= 15)):
             verdict = "CERTIFIED YEET"
             tier = "certified"
@@ -476,9 +833,9 @@ def score_month_deal(month_obs: dict[str, Any], month_history: list[dict[str, An
         confidence_label = f"{scan_count} SCANS · {m_name.upper()}"
         baseline_source = "month_history"
     else:
-        # Early signal: NO seed_usd — only qualifies on an extreme within-month dip (>=25% below that month's live median)
+        # Strict Day-1 bar: requires >= 5 distinct dates in that same month AND >= 20% below that month's live median
         is_all_time_low = False
-        if window_pct_off >= 25:
+        if distinct_dates >= 5 and window_pct_off >= 20:
             verdict = "EARLY SIGNAL"
             tier = "early"
         else:
@@ -528,7 +885,6 @@ def generate_gemini_pitch(
     basket_label: str,
     goal_prompt: str = "",
 ) -> str:
-    """Use Gemini 3.5 Flash-Lite to write a crisp, theme-aware 2-sentence editorial pitch."""
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         return (
@@ -587,281 +943,6 @@ def init_firestore():
     return firestore.client()
 
 
-def run_collector_batch(db: Any, baskets: dict[str, Any], batch_size: int = 6) -> dict[str, Any]:
-    """
-    Hourly / 30-min trickle collector:
-    - Respects adaptive HTTP 429 cooldown in meta/collector_state
-    - Resolves any unresolved user Goals (with trip_days + 5 IATA airports)
-    - Scans `batch_size` least-recently-scanned (route, window) tasks (Goals pinned in priority lane)
-    - Appends month-bucketed observations to history/{ROUTE_KEY} and updates routes/{ROUTE_KEY}
-    """
-    now = datetime.now(timezone.utc)
-    now_iso = now.isoformat()
-    today_str = date.today().isoformat()
-
-    state_ref = db.collection("meta").document("collector_state")
-    state_snap = state_ref.get()
-    cstate = state_snap.to_dict() if state_snap.exists else {}
-    cooldown_until = cstate.get("cooldown_until")
-    if cooldown_until:
-        try:
-            cd_dt = datetime.fromisoformat(cooldown_until)
-            if now < cd_dt:
-                print(f"[Collector] In 429 cooldown until {cooldown_until}; skipping batch.")
-                return {"scanned": 0, "rate_limited": False, "skipped_cooldown": True}
-        except Exception:
-            pass
-
-    # Load users (multi-user ready) and deduplicate hub + filter_sig combinations
-    user_docs = list(db.collection("users").stream())
-    if not user_docs:
-        users_list = [(None, {"hub": "ATL", "max_stops": "one_stop", "airlines": [], "goals": []})]
-    else:
-        users_list = [(u.reference, u.to_dict() or {}) for u in user_docs]
-
-    # 1. Resolve any unresolved Goals via Gemini and persist back to user doc
-    for uref, udata in users_list:
-        goals = udata.get("goals") or []
-        changed = False
-        for g in goals[:5]:
-            if not g.get("resolved_destinations") or not g.get("trip_days"):
-                resolved, t_days = resolve_goal_destinations(g)
-                if resolved:
-                    g["resolved_destinations"] = resolved
-                    g["trip_days"] = t_days
-                    changed = True
-        if changed and uref is not None:
-            uref.update({"goals": goals})
-
-    # 2. Build deduplicated task list: Priority 1 = Pinned Goals, Priority 2 = 150 Active Basket Cities
-    goal_tasks: list[dict[str, Any]] = []
-    basket_tasks: list[dict[str, Any]] = []
-    seen_task_ids: set[str] = set()
-    hub_filters: dict[tuple[str, str], tuple[str, list[str]]] = {}
-
-    for _, udata in users_list:
-        hub = (udata.get("hub") or "ATL").strip().upper()
-        max_stops = udata.get("max_stops") or "one_stop"
-        airlines = udata.get("airlines") or []
-        fsig = build_filter_sig(max_stops, airlines)
-        hub_filters[(hub, fsig)] = (max_stops, airlines)
-
-        for g in (udata.get("goals") or [])[:5]:
-            t_days = int(g.get("trip_days") or 6)
-            g_windows = get_goal_month_windows(g.get("months") or [], t_days)
-            for d in g.get("resolved_destinations") or []:
-                if d["code"] == hub:
-                    continue
-                rkey = build_route_key(hub, d["code"], fsig, trip_days=t_days, is_goal=True)
-                for wid, s_dt, e_dt in g_windows:
-                    tid = f"{rkey}__{wid}"
-                    if tid in seen_task_ids:
-                        continue
-                    seen_task_ids.add(tid)
-                    goal_tasks.append(
-                        {
-                            "task_id": tid,
-                            "route_key": rkey,
-                            "window_id": wid,
-                            "start": s_dt,
-                            "end": e_dt,
-                            "origin": hub,
-                            "dest": d["code"],
-                            "city": d["city"],
-                            "country": d["country"],
-                            "trip_days": t_days,
-                            "max_stops": max_stops,
-                            "airlines": airlines,
-                            "filter_sig": fsig,
-                            "basket": "goal",
-                            "basket_label": f"Goal · {(g.get('prompt') or '')[:28]}",
-                            "goal_id": g.get("id"),
-                            "goal_prompt": g.get("prompt") or "",
-                            "priority": 0,
-                        }
-                    )
-
-    active_dests = get_active_basket_destinations(baskets)
-    for (hub, fsig), (max_stops, airlines) in hub_filters.items():
-        for d in active_dests:
-            if d["code"] == hub:
-                continue
-            rkey = build_route_key(hub, d["code"], fsig)
-            for wid, s_dt, e_dt in get_horizon_windows(d["trip_days"]):
-                tid = f"{rkey}__{wid}"
-                if tid in seen_task_ids:
-                    continue
-                seen_task_ids.add(tid)
-                basket_tasks.append(
-                    {
-                        "task_id": tid,
-                        "route_key": rkey,
-                        "window_id": wid,
-                        "start": s_dt,
-                        "end": e_dt,
-                        "origin": hub,
-                        "dest": d["code"],
-                        "city": d["city"],
-                        "country": d["country"],
-                        "trip_days": d["trip_days"],
-                        "max_stops": max_stops,
-                        "airlines": airlines,
-                        "filter_sig": fsig,
-                        "basket": d["basket"],
-                        "basket_label": d["basket_label"],
-                        "goal_id": None,
-                        "goal_prompt": "",
-                        "priority": 1,
-                    }
-                )
-
-    # 3. Read existing window scan timestamps from routes/ to pick least-recently-scanned
-    window_ts: dict[str, str] = {}
-    existing_photos: dict[str, str] = {}
-    for rdoc in db.collection("routes").stream():
-        rd = rdoc.to_dict() or {}
-        if rd.get("photo_url"):
-            existing_photos[f"{rd.get('city')}|{rd.get('country')}"] = rd["photo_url"]
-        for wid, ts in (rd.get("window_scanned_at") or {}).items():
-            window_ts[f"{rdoc.id}__{wid}"] = ts
-
-    # Goals stale > 20h jump straight to front of queue
-    stale_goal_cutoff = (now - timedelta(hours=20)).isoformat()
-    due_goals = [t for t in goal_tasks if window_ts.get(t["task_id"], "") < stale_goal_cutoff]
-    due_goals.sort(key=lambda t: window_ts.get(t["task_id"], ""))
-    basket_tasks.sort(key=lambda t: window_ts.get(t["task_id"], ""))
-
-    selected = (due_goals + basket_tasks)[:batch_size]
-    if not selected:
-        return {"scanned": 0, "rate_limited": False}
-
-    print(f"[Collector] Scanning {len(selected)} route-windows (due goals: {len(due_goals)}, active basket tasks: {len(basket_tasks)})...")
-
-    scanned_ok = 0
-    rate_limited = False
-
-    for idx, t in enumerate(selected, 1):
-        res = scan_single_window(
-            origin=t["origin"],
-            dest=t["dest"],
-            start=t["start"],
-            end=t["end"],
-            trip_days=t["trip_days"],
-            max_stops_key=t["max_stops"],
-            airlines=t["airlines"],
-        )
-
-        if res["status"] == "rate_limited":
-            rate_limited = True
-            consec = int(cstate.get("consecutive_429s") or 0) + 1
-            backoff_mins = min(240, 30 * (2 ** (consec - 1)))
-            cd_until = (now + timedelta(minutes=backoff_mins)).isoformat()
-            state_ref.set(
-                {
-                    "consecutive_429s": consec,
-                    "cooldown_until": cd_until,
-                    "total_ok": int(cstate.get("total_ok") or 0) + scanned_ok,
-                    "total_429": int(cstate.get("total_429") or 0) + 1,
-                    "last_run_at": now_iso,
-                }
-            )
-            print(f"  [Circuit Breaker] HTTP 429 on {t['origin']}->{t['dest']}; cooling down {backoff_mins}m until {cd_until}.")
-            break
-
-        route_ref = db.collection("routes").document(t["route_key"])
-        route_snap = route_ref.get()
-        route_doc = route_snap.to_dict() if route_snap.exists else {}
-        win_scanned = route_doc.get("window_scanned_at") or {}
-        win_scanned[t["window_id"]] = now_iso
-
-        if res["status"] == "ok":
-            photo_url = route_doc.get("photo_url") or fetch_wikipedia_photo(t["city"], t["country"], existing_photos)
-            months_cache = route_doc.get("months") or {}
-            hist_ref = db.collection("history").document(t["route_key"])
-            hist_snap = hist_ref.get()
-            hist_doc = hist_snap.to_dict() if hist_snap.exists else {}
-            hist_months = hist_doc.get("months") or {}
-
-            for ym, mobs in res["months"].items():
-                mobs["scanned_at"] = now_iso
-                months_cache[ym] = mobs
-
-                # Append-only daily observation per departure month YYYY-MM (rolling 90 scans/month)
-                m_entries = hist_months.get(ym) or []
-                new_obs = {
-                    "date": today_str,
-                    "min_price": mobs["min_price"],
-                    "month_median": mobs["month_median"],
-                    "month_p25": mobs["month_p25"],
-                    "month_high": mobs["month_high"],
-                }
-                if m_entries and m_entries[-1].get("date") == today_str:
-                    if mobs["min_price"] < m_entries[-1]["min_price"]:
-                        m_entries[-1] = new_obs
-                else:
-                    m_entries.append(new_obs)
-                hist_months[ym] = m_entries[-90:]
-
-            # Prune departed months older than today + 20 days from latest cache
-            cutoff_ym = (date.today() + timedelta(days=20)).strftime("%Y-%m")
-            months_cache = {k: v for k, v in months_cache.items() if k >= cutoff_ym}
-
-            route_ref.set(
-                {
-                    "origin": t["origin"],
-                    "destination": t["dest"],
-                    "city": t["city"],
-                    "country": t["country"],
-                    "filter_sig": t["filter_sig"],
-                    "trip_days": t["trip_days"],
-                    "stops_label": res["stops_label"],
-                    "basket": t["basket"],
-                    "basket_label": t["basket_label"],
-                    "goal_id": t["goal_id"],
-                    "goal_prompt": t["goal_prompt"],
-                    "photo_url": photo_url,
-                    "months": months_cache,
-                    "window_scanned_at": win_scanned,
-                    "last_scanned_at": now_iso,
-                }
-            )
-            hist_ref.set(
-                {
-                    "origin": t["origin"],
-                    "destination": t["dest"],
-                    "filter_sig": t["filter_sig"],
-                    "trip_days": t["trip_days"],
-                    "updated_at": now_iso,
-                    "months": hist_months,
-                }
-            )
-            scanned_ok += 1
-            best_m = min(res["months"].values(), key=lambda x: x["min_price"])
-            print(
-                f"  [{idx}/{len(selected)}] OK {t['origin']}->{t['dest']} ({t['city']}) [{t['window_id']}]: "
-                f"${best_m['min_price']} vs {best_m['depart_month']} median ${best_m['month_median']}"
-            )
-        else:
-            # Mark window timestamp so empty/invalid windows don't block the queue forever
-            route_ref.set({"window_scanned_at": win_scanned, "last_scanned_at": now_iso}, merge=True)
-
-        if idx < len(selected):
-            time.sleep(random.uniform(6.0, 10.0))
-
-    if not rate_limited:
-        state_ref.set(
-            {
-                "consecutive_429s": 0,
-                "cooldown_until": None,
-                "total_ok": int(cstate.get("total_ok") or 0) + scanned_ok,
-                "total_429": int(cstate.get("total_429") or 0),
-                "last_run_at": now_iso,
-            }
-        )
-
-    return {"scanned": scanned_ok, "rate_limited": rate_limited}
-
-
 def curate_drop_from_firestore(
     db: Any,
     hub: str,
@@ -870,10 +951,9 @@ def curate_drop_from_firestore(
     use_gemini: bool = True,
 ) -> dict[str, Any]:
     """
-    Mon & Thu Curator (ZERO Google Flights scraping — reads Firestore only):
+    Mon & Thu Curator (ZERO external flight API calls — reads Firestore only):
     - Evaluates all collected routes/{ROUTE_KEY} + month-bucketed history/{ROUTE_KEY}
-    - Applies strict seasonality-free dual-baseline scoring (zero seed_usd, zero padding)
-    - Enforces basket diversity & anti-repeat cooldown across the 500-city catalog
+    - Strict zero-padding: ONLY qualifying deals appear in This Drop AND The Crate
     """
     hub = hub.upper()
     fsig = build_filter_sig(max_stops, airlines)
@@ -889,7 +969,6 @@ def curate_drop_from_firestore(
         if d.get("id") and d.get("pitch") and "Typical baseline is ~$" not in d["pitch"]
     }
 
-    # Fetch all collected routes for this (hub, filter_sig)
     route_docs = list(
         db.collection("routes")
         .where("origin", "==", hub)
@@ -901,8 +980,7 @@ def curate_drop_from_firestore(
         print(f"[Drop Curator] No collected routes in Firestore for {hub} ({fsig}); preserving previous snapshot.")
         return {"snapshot": prev_data, "drop_deals": [], "goal_deals": []}
 
-    crate_deals: list[dict[str, Any]] = []
-
+    evaluated: list[dict[str, Any]] = []
     for rdoc in route_docs:
         r = rdoc.to_dict() or {}
         months_map = r.get("months") or {}
@@ -954,7 +1032,7 @@ def curate_drop_from_firestore(
             f"{m_name} typical is ~${scoring['baseline']}."
         )
 
-        crate_deals.append(
+        evaluated.append(
             {
                 "id": deal_id,
                 "origin": hub,
@@ -971,8 +1049,10 @@ def curate_drop_from_firestore(
                 "depart_date": mobs["depart_date"],
                 "return_date": mobs["return_date"],
                 "depart_month": ym,
-                "trip_days": int(r.get("trip_days") or 6),
-                "stops_label": r.get("stops_label", "≤ 1 stop"),
+                "trip_days": int(mobs.get("trip_days") or r.get("trip_days") or 6),
+                "airline": mobs.get("airline", ""),
+                "airline_name": mobs.get("airline_name") or format_airline_name(mobs.get("airline", "")),
+                "stops_label": mobs.get("stops_label") or r.get("stops_label") or "≤ 1 stop",
                 "google_flights_url": mobs["google_flights_url"],
                 "baseline": scoring["baseline"],
                 "baseline_source": scoring["baseline_source"],
@@ -992,14 +1072,10 @@ def curate_drop_from_firestore(
             }
         )
 
-    # Sort all Crate deals by statistical strength
     tier_rank = {"certified": 3, "solid": 2, "early": 1, "meh": 0}
-    crate_deals.sort(key=lambda d: (-tier_rank.get(d["tier"], 0), -d["pct_off"], d["price"]))
+    qualifying = [d for d in evaluated if d["tier"] in ("certified", "solid", "early")]
+    qualifying.sort(key=lambda d: (-tier_rank.get(d["tier"], 0), -d["pct_off"], d["price"]))
 
-    # Strict zero-padding filter for This Drop: only statistically qualifying deals
-    qualifying = [d for d in crate_deals if d["tier"] in ("certified", "solid", "early")]
-
-    # Apply anti-repeat cooldown (unless all-time low) + basket diversity (max 2 per basket, Goals first)
     def sort_for_drop(d: dict[str, Any]) -> tuple:
         repeat_penalty = 1 if (d["id"] in recently_dropped and not d["all_time_low"]) else 0
         return (repeat_penalty, -tier_rank.get(d["tier"], 0), -d["pct_off"], d["price"])
@@ -1022,7 +1098,6 @@ def curate_drop_from_firestore(
         basket_counts[b] = basket_counts.get(b, 0) + 1
         selected_drop.append(d)
 
-    # Generate fresh Gemini editorial pitches for selected Drop deals
     if use_gemini and os.environ.get("GEMINI_API_KEY", "").strip():
         for d in selected_drop:
             d["pitch"] = generate_gemini_pitch(
@@ -1041,28 +1116,21 @@ def curate_drop_from_firestore(
         "hub": hub,
         "filter_sig": fsig,
         "updated_at": now_iso,
-        "routes_tracked": len(crate_deals),
+        "routes_tracked": len(evaluated),
         "deals_count": len(qualifying),
         "drop_ids": drop_ids,
         "deals": qualifying[:100],
     }
 
-    if crate_deals:
-        db.collection("snapshots").document(hub).set(snapshot)
-        print(f"[Drop Curator] Wrote snapshots/{hub} ({len(crate_deals)} tracked, {len(qualifying)} qualifying deals, {len(drop_ids)} in Drop).")
-
-    return {
-        "snapshot": snapshot,
-        "drop_deals": selected_drop,
-        "goal_deals": goal_qualifying,
-    }
+    db.collection("snapshots").document(hub).set(snapshot)
+    print(f"[Drop Curator] Wrote snapshots/{hub} ({len(evaluated)} routes tracked, {len(qualifying)} verified deals, {len(drop_ids)} in Drop).")
+    return {"snapshot": snapshot, "drop_deals": selected_drop, "goal_deals": goal_qualifying}
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Yeet Seat v3 CLI (collector or drop curator)")
-    parser.add_argument("--mode", choices=["collect", "drop"], default="collect")
+    parser = argparse.ArgumentParser(description="Yeet Seat v4 Hybrid CLI")
+    parser.add_argument("--mode", choices=["collect", "goals", "drop"], default="collect")
     parser.add_argument("--hub", default="ATL")
-    parser.add_argument("--batch-size", type=int, default=6)
     parser.add_argument("--no-gemini", action="store_true")
     args = parser.parse_args()
 
@@ -1070,8 +1138,11 @@ def main() -> None:
     db = init_firestore()
 
     if args.mode == "collect":
-        out = run_collector_batch(db, baskets, batch_size=args.batch_size)
-        print(f"[Collector] Done: {out}")
+        out = run_travelpayouts_collector(db, baskets)
+        print(f"[Travelpayouts Collector] Done: {out}")
+    elif args.mode == "goals":
+        out = run_goals_collector(db)
+        print(f"[Goals Collector] Done: {out}")
     else:
         out = curate_drop_from_firestore(db, args.hub, use_gemini=not args.no_gemini)
         print(f"[Drop Curator] Done: {len(out['drop_deals'])} drop deals, {len(out['goal_deals'])} goal deals.")

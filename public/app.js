@@ -191,6 +191,7 @@ function renderDealCard(deal, index, allowSealed) {
   const depMonthIdx = deal.depart_date ? Number(deal.depart_date.split("-")[1]) : 0;
   const depMonthName = depMonthIdx >= 1 && depMonthIdx <= 12 ? MONTHS[depMonthIdx - 1] : "";
   const typicalLabel = depMonthName ? `${depMonthName} Typical $${deal.baseline}` : `Typical $${deal.baseline}`;
+  const airlinePrefix = deal.airline_name ? `${deal.airline_name} · ` : "";
 
   return `
     <article class="track-card" data-card-id="${deal.id}">
@@ -208,7 +209,7 @@ function renderDealCard(deal, index, allowSealed) {
       <div class="dest-head">
         <div>
           <div class="dest-city">${deal.city}</div>
-          <div class="dest-sub">${deal.country} · ${formatDateRange(deal.depart_date, deal.return_date)}${daysSuffix} · ${deal.stops_label || "Up to 1 stop"}</div>
+          <div class="dest-sub">${deal.country} · ${formatDateRange(deal.depart_date, deal.return_date)}${daysSuffix} · ${airlinePrefix}${deal.stops_label || "≤ 1 stop"}</div>
         </div>
         <div class="fare-col">
           <div class="fare-amt">$${deal.price}</div>
@@ -350,7 +351,10 @@ function renderDropTab() {
     : state.deals.filter((d) => d.pct_off > 0).slice(0, 6);
 
   if (!dropDeals.length) {
-    grid.innerHTML = `<div class="empty-box">No deals scanned for ${state.prefs.hub} yet. Your next scheduled drop lands Mon &amp; Thu.</div>`;
+    const trackedMsg = state.routesTracked
+      ? `Tracking ${state.routesTracked} routes from ${state.prefs.hub} (building 5-day month-specific baselines — zero filler or guessed deals). Statistically verified deals will appear automatically.`
+      : `No deals scanned for ${state.prefs.hub} yet. Your next scheduled drop lands Mon &amp; Thu.`;
+    grid.innerHTML = `<div class="empty-box">${trackedMsg}</div>`;
     dotsEl.innerHTML = "";
     return;
   }
@@ -632,9 +636,11 @@ async function loadData() {
       const data = snap.data();
       state.deals = data.deals || [];
       state.dropIds = data.drop_ids || [];
+      state.routesTracked = data.routes_tracked || 0;
     } else {
       state.deals = [];
       state.dropIds = [];
+      state.routesTracked = 0;
     }
     try {
       const q = query(collection(state.db, "email_logs"), orderBy("sent_at", "desc"), limit(20));

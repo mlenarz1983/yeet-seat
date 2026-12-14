@@ -1,13 +1,13 @@
 """
-Yeet Seat v3 — Native Firebase Scheduled Cloud Functions (Python 3.12).
+Yeet Seat v4 — Native Firebase Scheduled Cloud Functions (Python 3.12).
 
 Two decoupled, cost-hardened (max_instances=1) functions:
-1. `yeet_seat_collector`: Runs every 30 minutes, scanning 6 least-recently-scanned
-   (route, 61-day window) tasks across the 150-city active roster (from the 500-city catalog)
-   + 100% of user My Goals pinned in the priority lane, with an adaptive HTTP 429 circuit breaker.
-2. `yeet_seat_drop`: Runs Mon & Thu at 4:20 PM America/New_York with ZERO Google Flights scraping.
-   Reads Firestore only, scores deals with seasonality-free dual baselines (zero seed_usd, zero padding),
-   updates snapshots/{HUB}, and sends a unified Drop + My Goals email via Resend.
+1. `yeet_seat_collector`: Runs every 6 hours using Travelpayouts Data API (zero scraping!).
+   Sweeps 11 upcoming months across all 500 curated themed cities for each user hub/filter,
+   excluding Allegiant/Frontier/Spirit by default unless selected in Global Settings.
+2. `yeet_seat_drop`: Runs Mon & Thu at 4:20 PM America/New_York with ZERO external flight calls.
+   Reads Firestore only (Travelpayouts discovery routes + GitHub Actions My Goals routes),
+   applies seasonality-free dual-baseline scoring, updates snapshots/{HUB}, and sends a unified email.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ from firebase_admin import firestore, initialize_app
 from firebase_functions import options, scheduler_fn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from yeet_scan import curate_drop_from_firestore, load_baskets, run_collector_batch  # noqa: E402
+from yeet_scan import curate_drop_from_firestore, load_baskets, run_travelpayouts_collector  # noqa: E402
 
 initialize_app()
 
@@ -48,6 +48,7 @@ def send_resend_email(
         conf = d.get("confidence_label") or ""
         conf_suffix = f" · {conf}" if conf else ""
         goal_tag = f" · {d.get('basket_label', '')}" if d.get("basket") == "goal" else ""
+        airline_part = f"{d['airline_name']} · " if d.get("airline_name") else ""
         rows_html += f"""
         <div style="background:#ffffff;border:1px solid #e5e1d8;border-radius:12px;padding:18px;margin-bottom:14px;">
           <div style="font-family:monospace;font-size:11px;letter-spacing:0.08em;color:#e04f26;font-weight:700;">
@@ -57,7 +58,7 @@ def send_resend_email(
             {d['city']}, {d['country']} — <strong>${d['price']} RT</strong>
           </div>
           <div style="font-size:13px;color:#6b665e;margin-bottom:10px;">
-            {d['depart_date']} to {d['return_date']} ({d.get('trip_days', 6)}d) · {d.get('stops_label', '≤ 1 stop')} · Saves ~${d.get('savings_usd', 0)}
+            {d['depart_date']} to {d['return_date']} ({d.get('trip_days', 6)}d) · {airline_part}{d.get('stops_label', '≤ 1 stop')} · Saves ~${d.get('savings_usd', 0)}
           </div>
           <p style="font-size:14px;color:#363430;line-height:1.5;margin:0 0 12px;">{d['pitch']}</p>
           <a href="{d['google_flights_url']}" style="display:inline-block;background:#141413;color:#f6f4ef;text-decoration:none;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;">
@@ -100,7 +101,7 @@ def send_resend_email(
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
-            "User-Agent": "YeetSeat/3.0",
+            "User-Agent": "YeetSeat/4.0",
         },
         method="POST",
     )
@@ -109,18 +110,18 @@ def send_resend_email(
 
 
 @scheduler_fn.on_schedule(
-    schedule="*/30 * * * *",
+    schedule="0 */6 * * *",
     timezone=scheduler_fn.Timezone("America/New_York"),
     memory=options.MemoryOption.MB_512,
-    timeout_sec=180,
+    timeout_sec=300,
     max_instances=1,
-    secrets=["GEMINI_API_KEY"],
+    secrets=["GEMINI_API_KEY", "TRAVELPAYOUTS_API_TOKEN"],
 )
 def yeet_seat_collector(event: scheduler_fn.ScheduledEvent) -> None:
-    """Trickle collector: scans 6 route-windows every 30 min (Goals pinned first) with 429 circuit breaker."""
+    """Every 6 hours: sweeps Travelpayouts across 11 upcoming months for all 500 curated cities."""
     db = firestore.client()
     baskets = load_baskets()
-    out = run_collector_batch(db=db, baskets=baskets, batch_size=6)
+    out = run_travelpayouts_collector(db=db, baskets=baskets)
     print(f"[yeet_seat_collector] Completed: {out}")
 
 

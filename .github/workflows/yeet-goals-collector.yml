@@ -1,0 +1,29 @@
+name: Yeet Seat — Daily My Goals Collector
+
+on:
+  schedule:
+    - cron: "15 11 * * *" # Daily at 6:15 AM ET (11:15 UTC)
+  workflow_dispatch:
+
+jobs:
+  collect-goals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          pip install --quiet "flights==0.9.0" "firebase-admin>=6.5.0"
+
+      - name: Run pinned My Goals collector
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 scanner/yeet_scan.py --mode goals
